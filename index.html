@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>跳一跳</title>
+    <style>
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      :root {
+        --ink: #22303c;
+        --ink-soft: rgba(34, 48, 60, 0.62);
+        --pill: rgba(255, 255, 255, 0.55);
+        --card: rgba(255, 255, 255, 0.92);
+        --accent: #ff7a59;
+        --accent-ink: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #eef4f8;
+          --ink-soft: rgba(238, 244, 248, 0.62);
+          --pill: rgba(20, 30, 40, 0.45);
+          --card: rgba(24, 34, 44, 0.94);
+          --accent: #ff8a66;
+        }
+      }
+      html, body {
+        margin: 0; padding: 0; height: 100%; overflow: hidden;
+        font-family: ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+        color: var(--ink);
+        overscroll-behavior: none;
+      }
+      #stage { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+      canvas { display: block; width: 100%; height: 100%; }
+
+      .hud { position: absolute; top: max(env(safe-area-inset-top, 0px), 14px); left: 20px; pointer-events: none; }
+      #score {
+        font-size: clamp(52px, 13vw, 76px); font-weight: 800; line-height: 1;
+        letter-spacing: 0.01em; text-shadow: 0 2px 14px rgba(255,255,255,0.35);
+        transform-origin: left center;
+      }
+      #score.pop { animation: pop 0.28s ease-out; }
+      @keyframes pop { 40% { transform: scale(1.14); } }
+      #best { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+      #combo {
+        display: none; margin-top: 10px; width: fit-content;
+        padding: 5px 12px; border-radius: 999px;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 14px; font-weight: 700;
+        box-shadow: 0 4px 14px rgba(255, 122, 89, 0.4);
+      }
+      #combo.show { display: block; animation: pop 0.28s ease-out; }
+
+      #soundBtn {
+        position: absolute; top: max(env(safe-area-inset-top, 0px), 14px); right: 16px;
+        width: 44px; height: 44px; border: none; border-radius: 50%;
+        background: var(--pill); color: var(--ink);
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      }
+      #soundBtn svg { width: 22px; height: 22px; }
+      #soundBtn .waves { transition: opacity 0.15s; }
+      #soundBtn.muted .waves { opacity: 0; }
+      #soundBtn .slash { opacity: 0; transition: opacity 0.15s; }
+      #soundBtn.muted .slash { opacity: 1; }
+
+      #hint {
+        position: absolute; left: 50%; transform: translateX(-50%);
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 26px);
+        text-align: center; pointer-events: none; white-space: nowrap;
+        transition: opacity 0.6s ease;
+      }
+      #hint .main {
+        display: inline-block; padding: 10px 20px; border-radius: 999px;
+        background: var(--pill); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        font-size: 16px; font-weight: 700;
+        animation: breathe 1.8s ease-in-out infinite;
+      }
+      #hint .sub { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+      #hint.gone { opacity: 0; }
+      @keyframes breathe { 50% { transform: scale(1.05); } }
+
+      #over {
+        position: absolute; inset: 0; display: none;
+        align-items: center; justify-content: center;
+        background: rgba(20, 32, 42, 0.28);
+        backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+        padding: 20px;
+      }
+      #over.show { display: flex; }
+      .card {
+        background: var(--card); border-radius: 26px;
+        padding: 30px 34px 28px; text-align: center;
+        width: min(320px, 100%);
+        box-shadow: 0 18px 50px rgba(20, 32, 42, 0.3);
+        animation: cardIn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+      }
+      @keyframes cardIn { from { transform: translateY(26px) scale(0.94); opacity: 0; } }
+      .card .label { font-size: 15px; font-weight: 700; color: var(--ink-soft); letter-spacing: 0.35em; text-indent: 0.35em; }
+      .card .final { font-size: 72px; font-weight: 800; line-height: 1.15; }
+      .card .record {
+        display: none; margin: 2px auto 0; width: fit-content;
+        padding: 4px 14px; border-radius: 999px;
+        background: #ffb02e; color: #5c3a00; font-size: 14px; font-weight: 800;
+      }
+      .card .record.show { display: block; }
+      .card .msg { margin-top: 10px; font-size: 15px; color: var(--ink-soft); font-weight: 600; }
+      .card .bestLine { margin-top: 4px; font-size: 14px; color: var(--ink-soft); font-weight: 600; }
+      #againBtn {
+        margin-top: 22px; width: 100%; min-height: 52px;
+        border: none; border-radius: 16px; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 18px; font-weight: 800; font-family: inherit;
+        box-shadow: 0 8px 22px rgba(255, 122, 89, 0.45);
+        transition: transform 0.1s ease;
+      }
+      #againBtn:active { transform: scale(0.97); }
+
+      @media (prefers-reduced-motion: reduce) {
+        #hint .main, #score.pop, #combo.show, .card { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="game"></canvas>
+
+      <div class="hud">
+        <div id="score">0</div>
+        <div id="best">最高 0</div>
+        <div id="combo">连击 ×2</div>
+      </div>
+
+      <button id="soundBtn" aria-label="开关声音">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+          <g class="waves">
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M18.4 5.6a9 9 0 0 1 0 12.8"></path>
+          </g>
+          <line class="slash" x1="16" y1="9" x2="22" y2="15"></line>
+          <line class="slash" x1="22" y1="9" x2="16" y2="15"></line>
+        </svg>
+      </button>
+
+      <div id="hint">
+        <span class="main">按住屏幕蓄力 · 松开起跳</span>
+        <div class="sub">落在台子正中心，连击加分翻倍</div>
+      </div>
+
+      <div id="over">
+        <div class="card">
+          <div class="label">本局得分</div>
+          <div class="final" id="finalScore">0</div>
+          <div class="record" id="recordTag">新纪录！</div>
+          <div class="msg" id="overMsg">差一点点，再试一次</div>
+          <div class="bestLine" id="overBest">最高 0</div>
+          <button id="againBtn">再来一局</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var stage = document.getElementById('stage');
+        var canvas = document.getElementById('game');
+        var ctx = canvas.getContext('2d');
+        var scoreEl = document.getElementById('score');
+        var bestEl = document.getElementById('best');
+        var comboEl = document.getElementById('combo');
+        var hintEl = document.getElementById('hint');
+        var overEl = document.getElementById('over');
+        var finalScoreEl = document.getElementById('finalScore');
+        var overMsgEl = document.getElementById('overMsg');
+        var overBestEl = document.getElementById('overBest');
+        var recordTagEl = document.getElementById('recordTag');
+        var againBtn = document.getElementById('againBtn');
+        var soundBtn = document.getElementById('soundBtn');
+
+        var darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        var W = 0, H = 0, DPR = 1, scale = 50, UX = 50, UY = 25;
+
+        var PALETTE = [18, 42, 96, 152, 190, 214, 262, 322, 348, 128, 205, 282];
+
+        var state = 'idle'; // idle | charging | jumping | teeter | falling | over
+        var platforms = [];
+        var curIdx = 0;
+        var charU = 0, charV = 0;
+        var score = 0, best = 0, combo = 0;
+        var prevBest = 0;
+        var camX = 0, camY = 0;
+        var hue = 205, hueTarget = 205;
+
+        var chargeStart = 0, chargeDist = 0, squash = 0;
+        var jump = null; // {fromU,fromV,toU,toV,axis,dist,t,dur,peak}
+        var landBounce = 0; // time since landing, for platform spring
+        var bounceIdx = -1;
+        var teeter = null;
+        var fall = null;
+        var floaters = [];
+        var particles = [];
+        var activePointer = null;
+        var elapsed = 0;
+
+        // ---------- sizing ----------
+        function resize() {
+          DPR = Math.min(window.devicePixelRatio || 1, 2);
+          W = window.innerWidth;
+          H = window.innerHeight;
+          canvas.width = Math.round(W * DPR);
+          canvas.height = Math.round(H * DPR);
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          scale = Math.max(28, Math.min(68, Math.min(W / 8, H / 10)));
+          UX = scale;
+          UY = scale * 0.5;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // ---------- helpers ----------
+        function rand(a, b) { return a + Math.random() * (b - a); }
+        function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+        function cur() { return platforms[curIdx]; }
+        function nxt() { return platforms[curIdx + 1]; }
+
+        function project(u, v, heightPx) {
+          return {
+            x: camX + (u - v) * UX,
+            y: camY - (u + v) * UY - (heightPx || 0)
+          };
+        }
+
+        function anchorFor() {
+          var dir = nxt() ? nxt().axis : 'u';
+          var off = Math.min(W * 0.19, 230);
+          return {
+            x: W / 2 + (dir === 'u' ? -off : off),
+            y: H * 0.63
+          };
+        }
+
+        function snapCamera() {
+          var a = anchorFor(), c = cur();
+          camX = a.x - (c.u - c.v) * UX;
+          camY = a.y + (c.u + c.v) * UY;
+        }
+
+        // ---------- platform generation ----------
+        function makePlatform(u, v, axis, first) {
+          var shrink = Math.min(0.1, score * 0.0015);
+          var r = first ? 0.58 : rand(0.45 - shrink, 0.64 - shrink);
+          var special = !first && score > 4 && Math.random() < 0.1;
+          return {
+            u: u, v: v, r: r, axis: axis,
+            h: scale * rand(0.78, 1.18),
+            hue: special ? 45 : PALETTE[Math.floor(Math.random() * PALETTE.length)],
+            type: Math.random() < 0.35 ? 'cyl' : 'box',
+            special: special,
+            press: 0
+          };
+        }
+
+        function genNext() {
+          var c = platforms[platforms.length - 1];
+          var axis = Math.random() < 0.5 ? 'u' : 'v';
+          var p = makePlatform(c.u, c.v, axis, false);
+          var dMin = 1.9 + Math.min(0.5, score * 0.01);
+          var dMax = 3.5 + Math.min(0.7, score * 0.014);
+          var dist = Math.max(rand(dMin, dMax), c.r + p.r + 0.75);
+          if (axis === 'u') p.u = c.u + dist; else p.v = c.v + dist;
+          p.distFromPrev = dist;
+          platforms.push(p);
+        }
+
+        function reset() {
+          platforms = [makePlatform(0, 0, 'u', true)];
+          curIdx = 0;
+          charU = 0; charV = 0;
+          score = 0; combo = 0;
+          prevBest = best;
+          hue = 205; hueTarget = 205;
+          jump = null; teeter = null; fall = null;
+          floaters = []; particles = [];
+          squash = 0; chargeDist = 0;
+          state = 'idle';
+          genNext();
+          snapCamera();
+          updateHud(false);
+          hintEl.classList.remove('gone');
+          overEl.classList.remove('show');
+        }
+
+        function updateHud(pop) {
+          scoreEl.textContent = score;
+          bestEl.textContent = '最高 ' + Math.max(best, score);
+          if (combo >= 2) {
+            comboEl.textContent = '连击 ×' + combo;
+            comboEl.classList.add('show');
+          } else {
+            comboEl.classList.remove('show');
+          }
+          if (pop) {
+            scoreEl.classList.remove('pop');
+            void scoreEl.offsetWidth;
+            scoreEl.classList.add('pop');
+          }
+          if (score >= 2) hintEl.classList.add('gone');
+        }
+
+        // ---------- audio ----------
+        var audioCtx = null, masterGain = null, muted = false;
+        var chargeOsc = null, chargeGain = null;
+
+        function ensureAudio() {
+          if (audioCtx) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return;
+          }
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.9;
+          masterGain.connect(audioCtx.destination);
+        }
+
+        function tone(freqFrom, freqTo, dur, type, vol, delay) {
+          if (!audioCtx || muted) return;
+          var t0 = audioCtx.currentTime + (delay || 0);
+          var osc = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freqFrom, t0);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqTo), t0 + dur);
+          g.gain.setValueAtTime(0, t0);
+          g.gain.linearRampToValueAtTime(vol || 0.12, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(g); g.connect(masterGain);
+          osc.start(t0); osc.stop(t0 + dur + 0.05);
+        }
+
+        function startChargeSound() {
+          if (!audioCtx || muted) return;
+          stopChargeSound();
+          chargeOsc = audioCtx.createOscillator();
+          chargeGain = audioCtx.createGain();
+          chargeOsc.type = 'sine';
+          chargeOsc.frequency.value = 150;
+          chargeGain.gain.value = 0.035;
+          chargeOsc.connect(chargeGain); chargeGain.connect(masterGain);
+          chargeOsc.start();
+        }
+        function updateChargeSound(t) {
+          if (chargeOsc) chargeOsc.frequency.value = 150 + Math.min(1, t / 1.55) * 420;
+        }
+        function stopChargeSound() {
+          if (chargeOsc) {
+            try { chargeOsc.stop(); } catch (e) {}
+            chargeOsc = null; chargeGain = null;
+          }
+        }
+
+        function vibrate(ms) {
+          if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} }
+        }
+
+        soundBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          muted = !muted;
+          soundBtn.classList.toggle('muted', muted);
+          if (muted) stopChargeSound();
+        });
+
+        // ---------- input ----------
+        function pressStart() {
+          if (state !== 'idle') return;
+          ensureAudio();
+          state = 'charging';
+          chargeStart = performance.now();
+          chargeDist = 0.25;
+          startChargeSound();
+        }
+
+        function pressEnd() {
+          if (state !== 'charging') return;
+          stopChargeSound();
+          var axis = nxt().axis;
+          var toU = charU, toV = charV;
+          if (axis === 'u') toU += chargeDist; else toV += chargeDist;
+          jump = {
+            fromU: charU, fromV: charV, toU: toU, toV: toV,
+            axis: axis, dist: chargeDist, t: 0,
+            dur: 0.34 + chargeDist * 0.085,
+            peak: scale * (0.72 + chargeDist * 0.34)
+          };
+          state = 'jumping';
+          tone(320, 640, 0.16, 'sine', 0.07);
+        }
+
+        function pressCancel() {
+          if (state !== 'charging') return;
+          stopChargeSound();
+          state = 'idle';
+          squash = 0;
+        }
+
+        stage.addEventListener('pointerdown', function (e) {
+          if (e.target.closest('button') || e.target.closest('#over')) return;
+          if (activePointer !== null) return;
+          activePointer = e.pointerId;
+          e.preventDefault();
+          pressStart();
+        });
+        window.addEventListener('pointerup', function (e) {
+          if (e.pointerId !== activePointer) return;
+          activePointer = null;
+          pressEnd();
+        });
+        window.addEventListener('pointercancel', function (e) {
+          if (e.pointerId !== activePointer) return;
+          activePointer = null;
+          pressCancel();
+        });
+        stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+        window.addEventListener('keydown', function (e) {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            if (!e.repeat) pressStart();
+          } else if ((e.code === 'Enter' || e.code === 'KeyR') && state === 'over') {
+            reset();
+          }
+        });
+        window.addEventListener('keyup', function (e) {
+          if (e.code === 'Space') { e.preventDefault(); pressEnd(); }
+        });
+
+        againBtn.addEventListener('click', function () { reset(); });
+
+        // ---------- game logic ----------
+        function addFloater(u, v, text, color, big) {
+          floaters.push({ u: u, v: v, text: text, color: color, t: 0, life: 1.15, big: !!big });
+        }
+
+        function burst(u, v, color, n) {
+          var p = project(u, v, 0);
+          for (var i = 0; i < n; i++) {
+            var a = Math.random() * Math.PI * 2;
+            var sp = rand(0.4, 1.6) * scale;
+            particles.push({
+              x: p.x, y: p.y - 4,
+              vx: Math.cos(a) * sp, vy: -Math.abs(Math.sin(a)) * sp - scale * 0.6,
+              r: rand(2, 4.5), color: color, t: 0, life: rand(0.45, 0.8)
+            });
+          }
+        }
+
+        function landOnTarget(offset) {
+          var target = nxt();
+          charU = jump.toU; charV = jump.toV;
+          jump = null;
+          curIdx++;
+          bounceIdx = curIdx;
+          landBounce = 0;
+          squash = 0;
+
+          var perfect = Math.abs(offset) <= 0.11;
+          var gained;
+          if (perfect) {
+            combo++;
+            gained = Math.min(2 * combo, 16);
+            addFloater(charU, charV, '+' + gained, '#ff7a59', true);
+            if (combo >= 2) addFloater(charU, charV, '连击 ×' + combo, '#ff7a59', false);
+            burst(charU, charV, 'hsl(' + target.hue + ', 85%, 62%)', 22);
+            var base = 660 + Math.min(combo, 8) * 60;
+            tone(base, base, 0.14, 'sine', 0.14);
+            tone(base * 1.335, base * 1.335, 0.2, 'sine', 0.14, 0.09);
+          } else {
+            combo = 0;
+            gained = 1;
+            addFloater(charU, charV, '+1', darkQuery.matches ? '#eef4f8' : '#22303c', false);
+            burst(charU, charV, 'rgba(255,255,255,0.9)', 10);
+            tone(150, 72, 0.16, 'sine', 0.16);
+          }
+          score += gained;
+
+          if (target.special) {
+            score += 5;
+            addFloater(charU, charV, '幸运台 +5', '#e8930c', true);
+            burst(charU, charV, '#ffb02e', 26);
+            tone(880, 880, 0.12, 'triangle', 0.14, 0.05);
+            tone(1174, 1174, 0.12, 'triangle', 0.14, 0.15);
+            tone(1568, 1568, 0.22, 'triangle', 0.14, 0.25);
+          }
+
+          if (score > best) best = score;
+          hueTarget = 205 + score * 5;
+          vibrate(perfect ? 25 : 12);
+
+          // prune old platforms, keep a couple behind
+          while (curIdx > 2) { platforms.shift(); curIdx--; bounceIdx--; }
+          genNext();
+          state = 'idle';
+          updateHud(true);
+        }
+
+        function stayOnCurrent() {
+          charU = jump.toU; charV = jump.toV;
+          jump = null;
+          bounceIdx = curIdx;
+          landBounce = 0;
+          squash = 0;
+          state = 'idle';
+          tone(150, 80, 0.14, 'sine', 0.13);
+          vibrate(10);
+        }
+
+        function startFall(axis, dirSign) {
+          var p = project(charU, charV, 0);
+          fall = {
+            x: p.x, y: p.y,
+            vx: (axis === 'u' ? 1 : -1) * dirSign * scale * 1.1,
+            vy: scale * 0.4,
+            rot: 0, rotV: (axis === 'u' ? 1 : -1) * dirSign * 5.5,
+            t: 0
+          };
+          state = 'falling';
+          tone(520, 110, 0.55, 'sine', 0.13);
+          vibrate(70);
+        }
+
+        function resolveJump() {
+          var target = nxt(), c = cur();
+          var axis = jump.axis;
+          var distToTarget = axis === 'u' ? target.u - jump.fromU : target.v - jump.fromV;
+          var offset = jump.dist - distToTarget; // + overshoot, - short
+          charU = jump.toU; charV = jump.toV;
+
+          if (Math.abs(offset) <= target.r) {
+            landOnTarget(offset);
+            return;
+          }
+          // still on the current platform?
+          var fromCenter = axis === 'u' ? jump.toU - c.u : jump.toV - c.v;
+          var perp = axis === 'u' ? jump.toV - c.v : jump.toU - c.u;
+          if (Math.abs(fromCenter) <= c.r && Math.abs(perp) <= c.r && offset < 0) {
+            stayOnCurrent();
+            return;
+          }
+          // missed — teeter if it clipped the edge
+          var edgeGap = Math.abs(Math.abs(offset) - target.r);
+          jump = null;
+          squash = 0;
+          if (edgeGap < 0.12) {
+            teeter = { axis: axis, dir: offset > 0 ? 1 : -1, t: 0 };
+            state = 'teeter';
+            tone(200, 140, 0.2, 'sine', 0.1);
+          } else {
+            startFall(axis, offset > 0 ? 1 : -1);
+          }
+        }
+
+        function gameOver() {
+          state = 'over';
+          finalScoreEl.textContent = score;
+          overBestEl.textContent = '最高 ' + best;
+          recordTagEl.classList.toggle('show', score > prevBest && score > 0);
+          overMsgEl.textContent =
+            score >= 40 ? '跳一跳大师，就是你了' :
+            score >= 25 ? '稳如老手，太强了' :
+            score >= 12 ? '手感不错，继续冲' :
+            score >= 5 ? '已经找到感觉了' : '差一点点，再试一次';
+          overEl.classList.add('show');
+        }
+
+        // ---------- update ----------
+        function update(dt) {
+          elapsed += dt;
+          hue += (hueTarget - hue) * Math.min(1, dt * 2.2);
+
+          // camera
+          if (state !== 'falling' && state !== 'over') {
+            var a = anchorFor(), c = cur();
+            var tx = a.x - (c.u - c.v) * UX;
+            var ty = a.y + (c.u + c.v) * UY;
+            var k = 1 - Math.exp(-dt * 4.2);
+            camX += (tx - camX) * k;
+            camY += (ty - camY) * k;
+          }
+
+          if (state === 'charging') {
+            var t = (performance.now() - chargeStart) / 1000;
+            chargeDist = Math.min(5.8, 0.25 + t * 3.4);
+            squash = Math.min(1, t / 1.35);
+            updateChargeSound(t);
+          } else if (state === 'jumping' && jump) {
+            jump.t += dt / jump.dur;
+            charU = jump.fromU + (jump.toU - jump.fromU) * Math.min(1, jump.t);
+            charV = jump.fromV + (jump.toV - jump.fromV) * Math.min(1, jump.t);
+            squash = Math.max(0, squash - dt * 6);
+            if (jump.t >= 1) resolveJump();
+          } else if (state === 'teeter' && teeter) {
+            teeter.t += dt;
+            if (teeter.t > 0.5) {
+              var axis = teeter.axis, dir = teeter.dir;
+              teeter = null;
+              startFall(axis, dir);
+            }
+          } else if (state === 'falling' && fall) {
+            fall.t += dt;
+            fall.vy += scale * 24 * dt;
+            fall.x += fall.vx * dt;
+            fall.y += fall.vy * dt;
+            fall.rot += fall.rotV * dt;
+            if (fall.y > H + scale * 2 || fall.t > 1.4) gameOver();
+          }
+
+          landBounce += dt;
+
+          for (var i = floaters.length - 1; i >= 0; i--) {
+            floaters[i].t += dt;
+            if (floaters[i].t > floaters[i].life) floaters.splice(i, 1);
+          }
+          for (var j = particles.length - 1; j >= 0; j--) {
+            var p = particles[j];
+            p.t += dt;
+            p.vy += scale * 9 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.t > p.life) particles.splice(j, 1);
+          }
+        }
+
+        // ---------- drawing ----------
+        function drawBackground() {
+          var dark = darkQuery.matches;
+          var g = ctx.createLinearGradient(0, 0, 0, H);
+          if (dark) {
+            g.addColorStop(0, 'hsl(' + hue + ', 42%, 17%)');
+            g.addColorStop(1, 'hsl(' + (hue + 45) + ', 48%, 10%)');
+          } else {
+            g.addColorStop(0, 'hsl(' + hue + ', 62%, 93%)');
+            g.addColorStop(1, 'hsl(' + (hue + 45) + ', 68%, 82%)');
+          }
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+
+          // soft drifting blobs
+          ctx.save();
+          for (var i = 0; i < 7; i++) {
+            var seed = i * 137.5;
+            var drift = reduceMotion ? 0 : Math.sin(elapsed * 0.12 + seed) * 14;
+            var bx = ((seed * 7.3 - camX * 0.06) % (W + 260) + W + 260) % (W + 260) - 130 + drift;
+            var by = (seed * 3.1) % Math.max(1, H * 0.75) + 30;
+            var br = 30 + (i % 3) * 22;
+            ctx.beginPath();
+            ctx.ellipse(bx, by, br * 1.5, br * 0.62, 0, 0, Math.PI * 2);
+            ctx.fillStyle = dark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.26)';
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function platformPress(p, idx) {
+          var press = 0;
+          if (idx === curIdx && state === 'charging') press = squash * scale * 0.09;
+          if (idx === bounceIdx && landBounce < 0.45) {
+            press += Math.sin(landBounce / 0.45 * Math.PI) * scale * 0.07 * (1 - landBounce / 0.45);
+          }
+          return press;
+        }
+
+        function drawPlatform(p, idx) {
+          var press = platformPress(p, idx);
+          var c = project(p.u, p.v, 0);
+          c.y += press;
+          var h = p.h - press;
+          var sat = p.special ? 92 : 68;
+          var topCol = 'hsl(' + p.hue + ', ' + sat + '%, ' + (p.special ? 62 : 70) + '%)';
+          var leftCol = 'hsl(' + p.hue + ', ' + sat + '%, ' + (p.special ? 48 : 55) + '%)';
+          var rightCol = 'hsl(' + p.hue + ', ' + sat + '%, ' + (p.special ? 40 : 46) + '%)';
+
+          if (p.type === 'cyl') {
+            var rx = p.r * UX * 1.7, ry = rx * 0.5;
+            // body
+            ctx.beginPath();
+            ctx.moveTo(c.x - rx, c.y);
+            ctx.lineTo(c.x - rx, c.y + h);
+            ctx.ellipse(c.x, c.y + h, rx, ry, 0, Math.PI, 0, true);
+            ctx.lineTo(c.x + rx, c.y);
+            ctx.closePath();
+            ctx.fillStyle = leftCol;
+            ctx.fill();
+            // right shading half
+            ctx.save();
+            ctx.clip();
+            ctx.fillStyle = rightCol;
+            ctx.fillRect(c.x, c.y - ry, rx, h + ry * 2);
+            ctx.restore();
+            // top
+            ctx.beginPath();
+            ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fillStyle = topCol;
+            ctx.fill();
+          } else {
+            var t = project(p.u + p.r, p.v + p.r, 0);
+            var rgt = project(p.u + p.r, p.v - p.r, 0);
+            var b = project(p.u - p.r, p.v - p.r, 0);
+            var lft = project(p.u - p.r, p.v + p.r, 0);
+            [t, rgt, b, lft].forEach(function (pt) { pt.y += press; });
+            // left face
+            ctx.beginPath();
+            ctx.moveTo(lft.x, lft.y); ctx.lineTo(b.x, b.y);
+            ctx.lineTo(b.x, b.y + h); ctx.lineTo(lft.x, lft.y + h);
+            ctx.closePath(); ctx.fillStyle = leftCol; ctx.fill();
+            // right face
+            ctx.beginPath();
+            ctx.moveTo(rgt.x, rgt.y); ctx.lineTo(b.x, b.y);
+            ctx.lineTo(b.x, b.y + h); ctx.lineTo(rgt.x, rgt.y + h);
+            ctx.closePath(); ctx.fillStyle = rightCol; ctx.fill();
+            // top
+            ctx.beginPath();
+            ctx.moveTo(t.x, t.y); ctx.lineTo(rgt.x, rgt.y);
+            ctx.lineTo(b.x, b.y); ctx.lineTo(lft.x, lft.y);
+            ctx.closePath(); ctx.fillStyle = topCol; ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          // center marker
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.scale(1, 0.5);
+          if (p.special) {
+            ctx.beginPath();
+            ctx.arc(0, 0, scale * 0.3, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, scale * 0.17, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.fill();
+          }
+          ctx.restore();
+
+          if (p.special) {
+            ctx.save();
+            ctx.translate(c.x, c.y - 2);
+            ctx.fillStyle = '#fff7e0';
+            ctx.beginPath();
+            var R = scale * 0.21, r2 = R * 0.45;
+            for (var i = 0; i < 10; i++) {
+              var ang = -Math.PI / 2 + i * Math.PI / 5;
+              var rad = i % 2 === 0 ? R : r2;
+              var px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        function charScreenPos() {
+          if (state === 'falling' || state === 'over') {
+            return fall ? { x: fall.x, y: fall.y, height: 0 } : { x: -999, y: -999, height: 0 };
+          }
+          var height = 0;
+          if (state === 'jumping' && jump) {
+            var t = Math.min(1, jump.t);
+            height = jump.peak * 4 * t * (1 - t);
+          }
+          var p = project(charU, charV, height);
+          if (state === 'charging') p.y += squash * scale * 0.09;
+          if (bounceIdx === curIdx && landBounce < 0.45 && state === 'idle') {
+            p.y += Math.sin(landBounce / 0.45 * Math.PI) * scale * 0.07 * (1 - landBounce / 0.45);
+          }
+          return { x: p.x, y: p.y, height: height };
+        }
+
+        function drawShadow() {
+          if (state === 'falling' || state === 'over') return;
+          var pos = charScreenPos();
+          var ground = project(charU, charV, 0);
+          var shrinkF = clamp(1 - pos.height / (scale * 3.2), 0.35, 1);
+          ctx.beginPath();
+          ctx.ellipse(ground.x, ground.y + 3, scale * 0.3 * shrinkF, scale * 0.13 * shrinkF, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(30, 45, 60,' + (0.22 * shrinkF) + ')';
+          ctx.fill();
+        }
+
+        function drawCharacter() {
+          var pos = charScreenPos();
+          var w = scale * 0.54, h = scale * 0.98;
+          var dirX = 1;
+          if (nxt()) dirX = nxt().axis === 'u' ? 1 : -1;
+          if (state === 'jumping' && jump) dirX = jump.axis === 'u' ? 1 : -1;
+
+          ctx.save();
+          ctx.translate(pos.x, pos.y);
+
+          // rotation: flip in the air, teeter on the edge, tumble when falling
+          var rot = 0;
+          if (state === 'jumping' && jump) rot = Math.min(1, jump.t) * Math.PI * 2 * dirX;
+          else if (state === 'teeter' && teeter) {
+            var wob = Math.sin(teeter.t * 22) * 0.12 * (1 - teeter.t);
+            rot = (teeter.axis === 'u' ? 1 : -1) * teeter.dir * (0.32 + wob);
+          } else if ((state === 'falling' || state === 'over') && fall) rot = fall.rot;
+
+          ctx.translate(0, -h / 2);
+          ctx.rotate(rot);
+          ctx.translate(0, h / 2);
+
+          // squash & stretch
+          var sx = 1, sy = 1;
+          if (state === 'charging') { sx = 1 + squash * 0.3; sy = 1 - squash * 0.34; }
+          else if (state === 'jumping') { sx = 0.92; sy = 1.08; }
+          else if (state === 'idle' && landBounce < 0.3) {
+            var bnc = Math.sin(landBounce / 0.3 * Math.PI);
+            sx = 1 + bnc * 0.14; sy = 1 - bnc * 0.16;
+          }
+          ctx.scale(sx, sy);
+
+          // body — a rounded pawn
+          var bodyGrad = ctx.createLinearGradient(0, -h, 0, 0);
+          bodyGrad.addColorStop(0, '#3d5a73');
+          bodyGrad.addColorStop(1, '#22364a');
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.5, 0);
+          ctx.bezierCurveTo(-w * 0.52, -h * 0.42, -w * 0.34, -h * 0.55, -w * 0.3, -h * 0.68);
+          ctx.bezierCurveTo(-w * 0.28, -h * 0.8, -w * 0.16, -h * 0.86, 0, -h * 0.86);
+          ctx.bezierCurveTo(w * 0.16, -h * 0.86, w * 0.28, -h * 0.8, w * 0.3, -h * 0.68);
+          ctx.bezierCurveTo(w * 0.34, -h * 0.55, w * 0.52, -h * 0.42, w * 0.5, 0);
+          ctx.closePath();
+          ctx.fillStyle = bodyGrad;
+          ctx.fill();
+
+          // belly highlight
+          ctx.beginPath();
+          ctx.ellipse(dirX * w * 0.08, -h * 0.3, w * 0.24, h * 0.2, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.13)';
+          ctx.fill();
+
+          // head
+          var headR = w * 0.4, headY = -h * 0.86;
+          var headGrad = ctx.createRadialGradient(-headR * 0.35, headY - headR * 0.4, headR * 0.2, 0, headY, headR * 1.25);
+          headGrad.addColorStop(0, '#5b7d99');
+          headGrad.addColorStop(1, '#2c4359');
+          ctx.beginPath();
+          ctx.arc(0, headY, headR, 0, Math.PI * 2);
+          ctx.fillStyle = headGrad;
+          ctx.fill();
+
+          // scarf band
+          ctx.beginPath();
+          ctx.ellipse(0, headY + headR * 0.82, headR * 0.92, headR * 0.34, 0, 0, Math.PI);
+          ctx.fillStyle = '#ff7a59';
+          ctx.fill();
+
+          // eyes looking toward the next platform
+          var eyeY = headY - headR * 0.08;
+          var look = dirX * headR * 0.22;
+          [-1, 1].forEach(function (s) {
+            ctx.beginPath();
+            ctx.arc(s * headR * 0.36 + look, eyeY, headR * 0.17, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(s * headR * 0.36 + look * 1.7, eyeY + headR * 0.03, headR * 0.09, 0, Math.PI * 2);
+            ctx.fillStyle = '#1c2b3a';
+            ctx.fill();
+          });
+
+          // blush
+          ctx.beginPath();
+          ctx.ellipse(dirX * headR * 0.62, headY + headR * 0.34, headR * 0.2, headR * 0.12, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 140, 110, 0.55)';
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        function drawChargeRing() {
+          if (state !== 'charging') return;
+          var ground = project(charU, charV, 0);
+          var r = scale * (0.42 + squash * 0.5);
+          ctx.save();
+          ctx.translate(ground.x, ground.y + 3);
+          ctx.scale(1, 0.45);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(255, 122, 89,' + (0.35 + squash * 0.55) + ')';
+          ctx.lineWidth = 3 + squash * 3;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawParticles() {
+          particles.forEach(function (p) {
+            ctx.globalAlpha = clamp(1 - p.t / p.life, 0, 1);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+        }
+
+        function drawFloaters() {
+          floaters.forEach(function (f) {
+            var p = project(f.u, f.v, 0);
+            var rise = f.t * scale * 1.5;
+            var alpha = f.t < 0.12 ? f.t / 0.12 : clamp(1 - (f.t - 0.55) / (f.life - 0.55), 0, 1);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.font = '800 ' + (f.big ? 34 : 24) + 'px ui-rounded, "PingFang SC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+            var y = p.y - scale * 1.35 - rise;
+            ctx.strokeText(f.text, p.x, y);
+            ctx.fillStyle = f.color;
+            ctx.fillText(f.text, p.x, y);
+            ctx.restore();
+          });
+        }
+
+        function draw() {
+          drawBackground();
+
+          // far platforms first (larger u+v sits higher on screen)
+          var sorted = platforms.map(function (p, i) { return { p: p, i: i }; })
+            .sort(function (a, b) { return (b.p.u + b.p.v) - (a.p.u + a.p.v); });
+
+          sorted.forEach(function (e) { drawPlatform(e.p, e.i); });
+          drawShadow();
+          drawChargeRing();
+          drawCharacter();
+          drawParticles();
+          drawFloaters();
+        }
+
+        // ---------- main loop ----------
+        var lastTime = performance.now();
+        function frame(now) {
+          var dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+          update(dt);
+          draw();
+          requestAnimationFrame(frame);
+        }
+
+        reset();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
