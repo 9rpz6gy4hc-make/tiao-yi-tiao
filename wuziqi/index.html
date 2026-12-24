@@ -229,9 +229,10 @@ function bindConn(){
   conn.on('error', ()=>toast('连接出错'));
 }
 
-$('btnCreate').onclick = ()=>{
+function createRoom(fixedCode){
   cleanupPeer(); isHost = true; myColor = 1;
-  const code = makeCode();
+  const code = fixedCode || makeCode();
+  try{ localStorage.setItem('wz_host', JSON.stringify({code, t:Date.now()})); }catch(e){}
   $('menu').classList.add('hidden');
   $('waiting').classList.remove('hidden');
   $('roomCode').textContent = code;
@@ -243,7 +244,7 @@ $('btnCreate').onclick = ()=>{
     conn.on('open', ()=>{ bindConn(); startOnlineGame(); });
   });
   peer.on('error', err=>{
-    if (err.type==='unavailable-id'){ $('btnCreate').click(); }
+    if (err.type==='unavailable-id' && !fixedCode){ createRoom(); }
     else { toast('创建失败，检查网络后重试'); showMenu(); setStatus('选一种方式开始'); }
   });
   $('btnCopy').onclick = ()=>{
@@ -252,7 +253,8 @@ $('btnCreate').onclick = ()=>{
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(()=>toast('邀请链接已复制，发给朋友吧'));
     else toast('房间码：'+code);
   };
-};
+}
+$('btnCreate').onclick = ()=>createRoom();
 
 function joinRoom(code){
   code = (code||'').trim().toUpperCase();
@@ -273,7 +275,7 @@ function joinRoom(code){
 }
 $('btnJoin').onclick = ()=>joinRoom($('codeInput').value);
 $('codeInput').addEventListener('keydown', e=>{ if(e.key==='Enter') joinRoom($('codeInput').value); });
-$('btnCancel').onclick = ()=>{ cleanupPeer(); showMenu(); setStatus('选一种方式开始'); };
+$('btnCancel').onclick = ()=>{ try{localStorage.removeItem('wz_host');}catch(e){} cleanupPeer(); showMenu(); setStatus('选一种方式开始'); };
 
 $('btnAI').onclick = ()=>{
   cleanupPeer(); mode='ai'; myColor=1;
@@ -286,11 +288,18 @@ $('btnRestart').onclick = ()=>{
   if (mode==='online' && conn && conn.open) conn.send({type:'restart'});
 };
 $('btnLeave').onclick = ()=>{
+  try{localStorage.removeItem('wz_host');}catch(e){}
   cleanupPeer(); mode=null; resetBoard(); showMenu(); setStatus('选一种方式开始');
 };
 
 const roomParam = new URLSearchParams(location.search).get('room');
 if (roomParam){ $('codeInput').value = roomParam.toUpperCase(); joinRoom(roomParam); }
+else {
+  try{
+    const saved = JSON.parse(localStorage.getItem('wz_host')||'null');
+    if (saved && Date.now()-saved.t < 30*60*1000){ createRoom(saved.code); toast('已恢复你的房间 '+saved.code); }
+  }catch(e){}
+}
 draw();
 </script>
 </body>
