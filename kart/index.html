@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>卡丁车大奖赛</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0e1626;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px 8px 20px}
+  h1{font-size:22px;letter-spacing:2px}
+  .sub{font-size:13px;color:#9db4d8;margin:3px 0 10px}
+  #wrap{position:relative;width:min(96vw,480px);aspect-ratio:4/3.4;border-radius:16px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.55);background:#79b5e8}
+  canvas{width:100%;height:100%;display:block;touch-action:none}
+  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 12px;pointer-events:none;text-shadow:0 2px 5px rgba(0,0,0,.6);font-weight:800}
+  #pos{font-size:30px}
+  #pos small{font-size:15px}
+  #lap{font-size:15px;text-align:right;line-height:1.5}
+  #itemBox{position:absolute;top:52px;left:12px;width:52px;height:52px;border-radius:12px;background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:30px;pointer-events:none}
+  #count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:84px;font-weight:900;text-shadow:0 4px 18px rgba(0,0,0,.55);pointer-events:none}
+  #overlay{position:absolute;inset:0;background:rgba(6,12,26,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;text-align:center;padding:18px}
+  #overlay .big{font-size:29px;font-weight:900}
+  #overlay .info{color:#d5e2f5;line-height:1.75;font-size:14.5px}
+  button{border:none;border-radius:999px;padding:14px 40px;font-size:18px;font-weight:800;background:linear-gradient(180deg,#ffd23b,#f59e0b);color:#331f00;cursor:pointer}
+  button:active{transform:scale(.96)}
+  .hidden{display:none!important}
+  #controls{width:min(96vw,480px);display:flex;gap:10px;margin-top:12px}
+  #controls button{flex:1;padding:17px 0;font-size:15px;background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.22);user-select:none;-webkit-user-select:none}
+  #controls #btnItem{background:linear-gradient(180deg,#ff7ab6,#e84393);color:#fff}
+  .tip{font-size:13px;color:#9db4d8;margin-top:9px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>🏁 卡丁车大奖赛</h1>
+<div class="sub">3 圈决胜负 · 吃道具箱 · 漂移过弯</div>
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div id="hud"><div id="pos">8<small>/8 名</small></div><div id="lap">第 1/3 圈<br><span id="speed">0 km/h</span></div></div>
+  <div id="itemBox">？</div>
+  <div id="count" class="hidden"></div>
+  <div id="overlay">
+    <div class="big" id="ovTitle">卡丁车大奖赛</div>
+    <div class="info" id="ovInfo">和 7 个对手跑 3 圈，冲线名次定胜负<br>吃到 🎁 道具箱：🍄 加速 / 🍌 香蕉皮 / 🐢 龟壳<br>按住屏幕左右滑动转向，键盘 ←→ 开、空格用道具</div>
+    <button id="btnStart">开始比赛</button>
+  </div>
+</div>
+<div id="controls">
+  <button id="btnLeft">◀ 左转</button>
+  <button id="btnItem">用道具</button>
+  <button id="btnRight">右转 ▶</button>
+</div>
+<div class="tip">名次越靠后，吃到的道具越强。龟壳会自动追前面的人！</div>
+
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W,H;
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=r.width*dpr;canvas.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;}
+window.addEventListener('resize',()=>{resize();});
+
+/* ---------- track ---------- */
+const segLen=200,rumble=3,roadWidth=2100,camH=1050,camDepth=0.84,drawDist=90,fogDensity=5;
+const maxSpeed=segLen*60,centrifugal=0.31;
+let segments=[],trackLength=0;
+function lastY(){return segments.length?segments[segments.length-1].p2.world.y:0;}
+function addSeg(curve,y){
+  const n=segments.length;
+  segments.push({index:n,curve,
+    p1:{world:{y:lastY(),z:n*segLen},camera:{},screen:{}},
+    p2:{world:{y:y,z:(n+1)*segLen},camera:{},screen:{}},
+    sprites:[],cars:[],color:Math.floor(n/rumble)%2?'dark':'light',fog:0,clip:0,looped:false});
+}
+function addRoad(enter,hold,leave,curve,y){
+  const startY=lastY(),endY=startY+(y||0)*segLen,total=enter+hold+leave;
+  for(let n=0;n<enter;n++)addSeg(curve*(n/enter),startY+(endY-startY)*(n/total));
+  for(let n=0;n<hold;n++)addSeg(curve,startY+(endY-startY)*((enter+n)/total));
+  for(let n=0;n<leave;n++)addSeg(curve*(1-n/leave),startY+(endY-startY)*((enter+hold+n)/total));
+}
+function buildTrack(){
+  segments=[];
+  addRoad(25,25,25,0,0);
+  addRoad(30,30,30,2,10);
+  addRoad(30,30,30,-3,-6);
+  addRoad(25,25,25,0,14);
+  addRoad(35,35,35,4,-10);
+  addRoad(30,30,30,-2,4);
+  addRoad(25,25,25,0,-12);
+  addRoad(40,40,40,-5,8);
+  addRoad(30,30,30,3,-4);
+  addRoad(25,25,25,0,0);
+  // flatten ending to start height
+  const dy=segments[segments.length-1].p2.world.y;
+  segments.forEach((s,i)=>{const f=i/segments.length;s.p1.world.y-=dy*f;s.p2.world.y-=dy*((i+1)/segments.length);});
+  trackLength=segments.length*segLen;
+  // decorations + item boxes
+  const trees=['🌲','🌳','🌴','🏠','⛽','🎪'];
+  segments.forEach((s,i)=>{
+    if(i%7===0)s.sprites.push({type:'deco',emoji:trees[(i/7)%trees.length|0],offset:-2.2-Math.random()*1.6});
+    if(i%9===4)s.sprites.push({type:'deco',emoji:trees[(i/9+2)%trees.length|0],offset:2.2+Math.random()*1.6});
+    if(i%38===20){[-0.55,0,0.55].forEach(o=>s.sprites.push({type:'box',offset:o,taken:false}));}
+  });
+  segments[findSeg(0).index+2].color='start';
+  segments[findSeg(0).index+3].color='start';
+}
+function findSeg(z){return segments[Math.floor(z/segLen)%segments.length];}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const overlap=(x1,w1,x2,w2,p)=>{const h=(p||1)/2;return !(x1+w1*h<x2-w2*h||x1-w1*h>x2+w2*h);};
+const increase=(start,inc,max)=>{let r=start+inc;while(r>=max)r-=max;while(r<0)r+=max;return r;};
+const pct=(a,b)=>a/b;
+
+/* ---------- racers ---------- */
+const RIVAL_DEFS=[
+  {name:'小红',color:'#e23b3b',emoji:'🦊'},{name:'阿蓝',color:'#3b82e2',emoji:'🐼'},
+  {name:'绿绿',color:'#39c26d',emoji:'🐸'},{name:'紫薯',color:'#9b59d0',emoji:'🐙'},
+  {name:'橙子',color:'#f28c13',emoji:'🐯'},{name:'粉粉',color:'#ff7ab6',emoji:'🐰'},
+  {name:'灰灰',color:'#8a93a6',emoji:'🐺'}];
+let state='ready',position=0,playerX=0,speed=0,lap=1,rivals=[],bananas=[],shells=[];
+let item=null,boostT=0,spinT=0,keys={},steerBtn=0,last=0,finished=false,finalPos=0,raceTime=0;
+const playerZ=camH*camDepth;
+
+function resetRace(){
+  buildTrack();
+  position=0;playerX=0;speed=0;lap=1;item=null;boostT=0;spinT=0;finished=false;raceTime=0;
+  bananas=[];shells=[];
+  rivals=RIVAL_DEFS.map((d,i)=>({...d,offset:(i%3-1)*0.55,z:(i+1)*segLen*2.2,lap:1,
+    speed:maxSpeed*(0.62+Math.random()*0.1),top:maxSpeed*(0.86+Math.random()*0.09),spin:0,wob:Math.random()*10}));
+  updateHUD();
+}
+function totalDist(r){return (r.lap-1)*trackLength+r.z;}
+function playerDist(){return (lap-1)*trackLength+position+playerZ;}
+function rank(){
+  const pd=playerDist();let r=1;
+  for(const rv of rivals)if(totalDist(rv)>pd)r++;
+  return r;
+}
+function updateHUD(){
+  $('pos').innerHTML=rank()+'<small>/8 名</small>';
+  $('lap').firstChild.textContent='第 '+Math.min(3,lap)+'/3 圈';
+  $('speed').textContent=Math.round(speed/maxSpeed*168)+' km/h';
+  $('itemBox').textContent=item?{mushroom:'🍄',banana:'🍌',shell:'🐢'}[item]:'？';
+}
+
+function start(){
+  resize();resetRace();
+  $('overlay').classList.add('hidden');
+  state='count';
+  const c=$('count');c.classList.remove('hidden');
+  let n=3;c.textContent=n;
+  const iv=setInterval(()=>{n--;
+    if(n>0)c.textContent=n;
+    else if(n===0){c.textContent='GO!';state='run';last=performance.now();requestAnimationFrame(loop);}
+    else{c.classList.add('hidden');clearInterval(iv);}
+  },750);
+  draw();
+}
+$('btnStart').onclick=start;
+
+function finish(){
+  finished=true;state='over';finalPos=rank();
+  const medal=['','🥇 冠军！','🥈 亚军！','🥉 季军！'][finalPos]||('第 '+finalPos+' 名');
+  $('ovTitle').textContent=medal;
+  $('ovInfo').innerHTML='用时 '+raceTime.toFixed(1)+' 秒<br>'+(finalPos===1?'太强了，奖杯是你的 🏆':finalPos<=3?'站上领奖台啦！':'再来一局，道具用好能翻盘');
+  $('btnStart').textContent='再来一局';
+  setTimeout(()=>$('overlay').classList.remove('hidden'),600);
+}
+
+function giveItem(){
+  const r=rank(),roll=Math.random();
+  if(r>=6)item=roll<0.55?'mushroom':roll<0.8?'shell':'banana';
+  else if(r>=3)item=roll<0.4?'mushroom':roll<0.7?'shell':'banana';
+  else item=roll<0.5?'banana':roll<0.8?'shell':'mushroom';
+  updateHUD();
+}
+function useItem(){
+  if(state!=='run'||!item)return;
+  if(item==='mushroom'){boostT=2.2;if(navigator.vibrate)navigator.vibrate(60);}
+  else if(item==='banana'){bananas.push({z:increase(position+playerZ-segLen*2,0,trackLength),offset:playerX,lap});}
+  else if(item==='shell'){
+    let target=null,best=1e18;
+    for(const rv of rivals){const d=totalDist(rv)-playerDist();if(d>0&&d<best){best=d;target=rv;}}
+    shells.push({z:increase(position+playerZ+segLen,0,trackLength),offset:playerX,lap,target,dist:playerDist()});
+  }
+  item=null;updateHUD();
+}
+$('btnItem').addEventListener('pointerdown',e=>{e.preventDefault();useItem();});
+
+function update(dt){
+  raceTime+=dt;
+  const playerSeg=findSeg(position+playerZ);
+  const speedPct=speed/maxSpeed;
+  const dx=dt*2.2*speedPct;
+  const startPos=position;
+  const steer=(keys.ArrowLeft?-1:0)+(keys.ArrowRight?1:0)+steerBtn;
+  if(spinT>0){spinT-=dt;speed=Math.max(0,speed-maxSpeed*0.9*dt);}
+  else{
+    playerX+=dx*steer;
+    playerX-=dx*speedPct*playerSeg.curve*centrifugal;
+    const top=boostT>0?maxSpeed*1.45:maxSpeed;
+    speed+= (boostT>0?maxSpeed*0.9:maxSpeed*0.42)*dt;
+    if(keys.ArrowDown)speed-=maxSpeed*0.8*dt;
+    speed=clamp(speed,0,top);
+    if(Math.abs(playerX)>1&&boostT<=0)speed=Math.min(speed,maxSpeed*0.32); // offroad slow
+  }
+  if(boostT>0)boostT-=dt;
+  playerX=clamp(playerX,-2.4,2.4);
+  position=increase(position,dt*speed,trackLength);
+  if(position<startPos){lap++;if(lap>3&&!finished){finish();return;}
+    segments.forEach(s=>s.sprites.forEach(sp=>{if(sp.type==='box')sp.taken=false;}));}
+
+  // item boxes
+  for(const sp of playerSeg.sprites){
+    if(sp.type==='box'&&!sp.taken&&Math.abs(sp.offset-playerX)<0.42&&speed>0){
+      sp.taken=true;if(!item)giveItem();
+    }
+  }
+  // collide rivals
+  for(const rv of rivals){
+    const seg=findSeg(rv.z);
+    if(seg===playerSeg&&overlap(playerX,0.62,rv.offset,0.62,1)&&speed>rv.speed){
+      speed=rv.speed*0.92;playerX+=playerX<rv.offset?-0.14:0.14;
+      if(navigator.vibrate)navigator.vibrate(40);
+    }
+  }
+  // bananas hit player? (only own dropped earlier lap unlikely) skip
+  // rivals move
+  for(const rv of rivals){
+    if(rv.spin>0){rv.spin-=dt;rv.speed=Math.max(maxSpeed*0.15,rv.speed-maxSpeed*dt);}
+    else{
+      // rubber banding keeps race close
+      const gap=totalDist(rv)-playerDist();
+      let top=rv.top*(gap>segLen*60?0.94:gap<-segLen*60?1.05:1);
+      rv.speed=clamp(rv.speed+maxSpeed*0.3*dt,0,top);
+    }
+    rv.wob+=dt;
+    const seg=findSeg(rv.z);
+    rv.offset=clamp(rv.offset+Math.sin(rv.wob*0.7)*dt*0.35-seg.curve*dt*0.06,-0.85,0.85);
+    const oldZ=rv.z;
+    rv.z=increase(rv.z,dt*rv.speed,trackLength);
+    if(rv.z<oldZ)rv.lap++;
+    // banana hit
+    for(const b of bananas){
+      if(!b.dead&&findSeg(b.z)===findSeg(rv.z)&&Math.abs(b.offset-rv.offset)<0.4&&rv.spin<=0){
+        b.dead=true;rv.spin=1.6;
+      }
+    }
+  }
+  bananas=bananas.filter(b=>!b.dead);
+  // shells chase
+  for(const sh of shells){
+    sh.dist+=maxSpeed*1.5*dt;
+    sh.z=increase(sh.z,maxSpeed*1.5*dt,trackLength);
+    if(sh.target){
+      sh.offset+=(sh.target.offset-sh.offset)*Math.min(1,dt*4);
+      if(totalDist(sh.target)-sh.dist<segLen*0.6){sh.target.spin=1.8;sh.dead=true;}
+    }
+    if(sh.dist-playerDist()>segLen*160)sh.dead=true;
+  }
+  shells=shells.filter(s=>!s.dead);
+  updateHUD();
+}
+
+function project(p,camX,camY,camZ){
+  p.camera.x=(p.world.x||0)-camX;p.camera.y=p.world.y-camY;p.camera.z=p.world.z-camZ;
+  p.screen.scale=camDepth/Math.max(1,p.camera.z);
+  p.screen.x=Math.round(W/2+(p.screen.scale*p.camera.x*W/2));
+  p.screen.y=Math.round(H/2-(p.screen.scale*p.camera.y*H/2));
+  p.screen.w=Math.round(p.screen.scale*roadWidth*W/2);
+}
+function poly(x1,y1,x2,y2,x3,y3,x4,y4,color){
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.lineTo(x4,y4);ctx.closePath();ctx.fill();
+}
+const COLORS={
+  light:{road:'#6b6f78',grass:'#58b368',rumble:'#e23b3b',lane:'#ffffff'},
+  dark:{road:'#62666f',grass:'#4ea75e',rumble:'#f5f5f5',lane:'#62666f'},
+  start:{road:'#555',grass:'#58b368',rumble:'#222',lane:'#fff'}};
+
+function drawKart(cx,cy,w,color,emoji,spin){
+  const h=w*0.78;
+  ctx.save();ctx.translate(cx,cy);
+  if(spin)ctx.rotate(Math.sin(performance.now()/60)*0.5);
+  ctx.fillStyle='rgba(0,0,0,.3)';
+  ctx.beginPath();ctx.ellipse(0,0,w*0.52,h*0.16,0,0,7);ctx.fill();
+  ctx.fillStyle='#15151a';
+  [[-w*0.52,-h*0.34],[w*0.36,-h*0.34],[-w*0.56,-h*0.1],[w*0.4,-h*0.1]].forEach(p=>{
+    ctx.beginPath();ctx.roundRect(p[0],p[1],w*0.17,h*0.26,3);ctx.fill();});
+  ctx.fillStyle=color;
+  ctx.beginPath();ctx.roundRect(-w*0.46,-h*0.42,w*0.92,h*0.42,w*0.14);ctx.fill();
+  ctx.beginPath();ctx.roundRect(-w*0.3,-h*0.72,w*0.6,h*0.38,w*0.12);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.85)';
+  ctx.beginPath();ctx.roundRect(-w*0.46,-h*0.2,w*0.92,h*0.09,3);ctx.fill();
+  ctx.font=(w*0.52)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(emoji,0,-h*0.78);
+  ctx.restore();
+}
+
+function draw(){
+  // sky
+  const sky=ctx.createLinearGradient(0,0,0,H*0.55);
+  sky.addColorStop(0,'#5aa7e8');sky.addColorStop(1,'#bfe3ff');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  ctx.font='34px serif';ctx.textAlign='left';
+  ctx.fillText('☀️',W*0.82,44);ctx.fillText('☁️',W*0.08,52);ctx.fillText('☁️',W*0.45,36);
+
+  const baseSeg=findSeg(position);
+  const basePct=pct(position%segLen,segLen);
+  const playerSeg=findSeg(position+playerZ);
+  const playerPct=pct((position+playerZ)%segLen,segLen);
+  const playerY=playerSeg.p1.world.y+(playerSeg.p2.world.y-playerSeg.p1.world.y)*playerPct;
+  let maxY=H,x=0,dx=-(baseSeg.curve*basePct);
+
+  const renderList=[];
+  for(let n=0;n<drawDist;n++){
+    const seg=segments[(baseSeg.index+n)%segments.length];
+    seg.looped=seg.index<baseSeg.index;
+    seg.fog=Math.exp(-fogDensity*Math.pow(n/drawDist,2));
+    seg.clip=maxY;
+    const camZ=position-(seg.looped?trackLength:0);
+    project(seg.p1,playerX*roadWidth-x,playerY+camH,camZ);
+    project(seg.p2,playerX*roadWidth-x-dx,playerY+camH,camZ);
+    x+=dx;dx+=seg.curve;
+    if(seg.p1.camera.z<=camDepth||seg.p2.screen.y>=seg.p1.screen.y||seg.p2.screen.y>=maxY)continue;
+    renderList.push(seg);
+    maxY=seg.p1.screen.y;
+  }
+  for(const seg of renderList){
+    const c=COLORS[seg.color]||COLORS.light;
+    const p1=seg.p1.screen,p2=seg.p2.screen;
+    ctx.fillStyle=c.grass;ctx.fillRect(0,p2.y,W,p1.y-p2.y);
+    const r1=p1.w/7,r2=p2.w/7,l1=p1.w/36,l2=p2.w/36;
+    poly(p1.x-p1.w-r1,p1.y,p1.x-p1.w,p1.y,p2.x-p2.w,p2.y,p2.x-p2.w-r2,p2.y,c.rumble);
+    poly(p1.x+p1.w+r1,p1.y,p1.x+p1.w,p1.y,p2.x+p2.w,p2.y,p2.x+p2.w+r2,p2.y,c.rumble);
+    poly(p1.x-p1.w,p1.y,p1.x+p1.w,p1.y,p2.x+p2.w,p2.y,p2.x-p2.w,p2.y,c.road);
+    if(seg.color==='light'){
+      const lx1=p1.w/3,lx2=p2.w/3;
+      poly(p1.x-lx1-l1/2,p1.y,p1.x-lx1+l1/2,p1.y,p2.x-lx2+l2/2,p2.y,p2.x-lx2-l2/2,p2.y,c.lane);
+      poly(p1.x+lx1-l1/2,p1.y,p1.x+lx1+l1/2,p1.y,p2.x+lx2+l2/2,p2.y,p2.x+lx2-l2/2,p2.y,c.lane);
+    }
+  }
+  // sprites back to front
+  for(let n=renderList.length-1;n>=0;n--){
+    const seg=renderList[n];
+    for(const sp of seg.sprites){
+      if(sp.type==='box'&&sp.taken)continue;
+      const scale=seg.p1.screen.scale;
+      const sx=seg.p1.screen.x+scale*sp.offset*roadWidth*W/2;
+      const sy=seg.p1.screen.y;
+      const size=scale*(sp.type==='box'?2600:5200)*W/2;
+      if(size<2)continue;
+      ctx.save();
+      if(sy>seg.clip){ctx.beginPath();ctx.rect(0,0,W,seg.clip);ctx.clip();}
+      ctx.font=size+'px serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+      ctx.fillText(sp.type==='box'?'🎁':sp.emoji,sx,sy+2);
+      ctx.restore();
+    }
+    // bananas & shells on this segment
+    const scale=seg.p1.screen.scale;
+    for(const b of bananas)if(findSeg(b.z)===seg){
+      const sx=seg.p1.screen.x+scale*b.offset*roadWidth*W/2;
+      ctx.font=Math.max(4,scale*2200*W/2)+'px serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+      ctx.fillText('🍌',sx,seg.p1.screen.y+2);
+    }
+    for(const sh of shells)if(findSeg(sh.z)===seg){
+      const sx=seg.p1.screen.x+scale*sh.offset*roadWidth*W/2;
+      ctx.font=Math.max(4,scale*2400*W/2)+'px serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+      ctx.fillText('🐢',sx,seg.p1.screen.y+2);
+    }
+    for(const rv of rivals)if(findSeg(rv.z)===seg){
+      const sx=seg.p1.screen.x+scale*rv.offset*roadWidth*W/2;
+      const w=scale*3400*W/2;
+      if(w>3)drawKart(sx,seg.p1.screen.y,w,rv.color,rv.emoji,rv.spin>0);
+    }
+  }
+  // player kart
+  const bounce=speed>0?Math.sin(performance.now()/45)*Math.min(2,speed/maxSpeed*2):0;
+  drawKart(W/2,H-8+bounce,W*0.21,boostT>0?'#ffcf2e':'#e23b3b','😎',spinT>0);
+  if(boostT>0){
+    ctx.font='30px serif';ctx.textAlign='center';
+    ctx.fillText('🔥',W/2-W*0.07,H-6);ctx.fillText('🔥',W/2+W*0.07,H-6);
+  }
+}
+
+function loop(t){
+  if(state!=='run')return;
+  const dt=Math.min(0.05,(t-last)/1000);last=t;
+  // fixed-step-ish update for stability
+  update(dt);
+  if(state==='run'){draw();requestAnimationFrame(loop);}
+  else draw();
+}
+
+/* controls */
+let touchX=null;
+canvas.addEventListener('pointerdown',e=>touchX=e.clientX);
+canvas.addEventListener('pointermove',e=>{
+  if(touchX===null)return;
+  playerX=clamp(playerX+(e.clientX-touchX)/W*2.6,-2.4,2.4);
+  touchX=e.clientX;
+});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>canvas.addEventListener(ev,()=>touchX=null));
+function hold(id,val){
+  const el=$(id);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();steerBtn=val;});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>{if(steerBtn===val)steerBtn=0;}));
+}
+hold('btnLeft',-1);hold('btnRight',1);
+window.addEventListener('keydown',e=>{
+  keys[e.key]=true;
+  if(e.key===' '){e.preventDefault();useItem();}
+  if(e.key.startsWith('Arrow'))e.preventDefault();
+});
+window.addEventListener('keyup',e=>keys[e.key]=false);
+
+resize();resetRace();draw();
+</script>
+</body>
+</html>
