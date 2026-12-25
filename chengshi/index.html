@@ -413,7 +413,7 @@ const BUILDINGS=[
  {id:'house1',name:'老屋',x:21,y:31,w:7,h:5,roof:'#9c4a3a',roofD:'#7a382b',wall:'#eeddbe',sign:'',house:true},
  {id:'house2',name:'小楼',x:29,y:38,w:7,h:5,roof:'#5b7a9a',roofD:'#456078',wall:'#e2e8ee',sign:'',house:true},
  {id:'house3',name:'民居',x:21,y:39,w:6,h:5,roof:'#7a6a4a',roofD:'#5d5038',wall:'#f0e4c8',sign:'',house:true},
- {id:'bakery',name:'包子铺',x:41,y:31,w:6,h:4,roof:'#d98a4a',roofD:'#b56e36',wall:'#fdf0d0',sign:'包子铺',house:true},
+ {id:'bakery',name:'包子铺',x:41,y:31,w:6,h:4,roof:'#d98a4a',roofD:'#b56e36',wall:'#fdf0d0',sign:'包子铺',desc:'蒸笼摞得老高，白汽直往外冒。王婶的包子皮薄馅大，街坊都认这口。'},
  {id:'school',name:'镇中学',x:78,y:6,w:11,h:6,roof:'#3e6b8a',roofD:'#2d526b',wall:'#e8eef2',sign:'镇中学',desc:'操场上全是跑圈的学生。校门口能发传单，食堂也能蹭饭。'},
  {id:'hospital',name:'镇医院',x:78,y:16,w:10,h:6,roof:'#d94f4f',roofD:'#b53a3a',wall:'#f6f2ea',sign:'镇医院',desc:'比诊所正规，贵一点，但治得彻底。夜里急诊也开着。'},
  {id:'nightmarket',name:'夜市街',x:78,y:52,w:11,h:6,roof:'#7a3a6b',roofD:'#5d2c52',wall:'#f2dfc0',sign:'夜市街',desc:'串灯一亮，人就来了。晚上摆摊卖小吃，生意比白天还好。'},
@@ -483,6 +483,8 @@ for(let i=0;i<5;i++)decor.push({kind:'crop',x:(9+i*1.6)*T,y:26.8*T});
  keepers.push({x:45.2*T,y:18.6*T,dir:'down',frame:0,animT:3,pal:2,name:'便利店小哥',role:'store'});
  keepers.push({x:21.5*T,y:9.6*T,dir:'down',frame:0,animT:0,pal:4,name:'站长大刘',role:'delivery'});
  keepers.push({x:10*T,y:38.6*T,dir:'right',frame:0,animT:0,pal:6,name:'包工头老李',role:'site'});
+ keepers.push({x:41.7*T,y:35.7*T,dir:'down',frame:0,animT:1,pal:2,name:'包子铺王婶',role:'bakery'});
+ decor.push({kind:'steamer',x:46.3*T,y:35.5*T});
 for(let i=0;i<6;i++)decor.push({kind:'nightstall',x:(75.5+i*2.6)*T,y:51.2*T,c:['#e86a5e','#f2c14e','#7ec850','#e88ab0','#7ab8d9','#e8a13a'][i]});
  for(let i=0;i<8;i++)decor.push({kind:'crop',x:(5+i*3.2)*T,y:63.6*T});
  for(let i=0;i<8;i++)decor.push({kind:'crop',x:(6.5+i*3.2)*T,y:67.6*T});
@@ -749,6 +751,16 @@ function drawDecor(g,d,night,time){time=time||0;
    const fl=Math.sin(time/130+d.x)*1.6;
    R(g,d.x-4,d.y-12+fl*0.4,8,8,'#e86a2e');R(g,d.x-2.5,d.y-15+fl,5,7,'#f2a13a');R(g,d.x-1,d.y-12,2.5,5,'#ffe9a8');
    for(let i=0;i<3;i++){const ph=((time/900+i*0.33)%1);R(g,d.x-2+ph*5,d.y-16-ph*12,2,2,'rgba(255,200,120,'+(0.8-ph*0.7)+')')}
+ }else if(d.kind==='steamer'){
+   // 竹蒸笼摞 + 蒸汽（包子铺招牌下）
+   R(g,d.x-9,d.y+1,18,3,'rgba(30,50,20,0.3)');
+   for(let i=0;i<3;i++){const sy=d.y-6-i*6;
+     R(g,d.x-8,sy,16,6,'#d9b878');R(g,d.x-8,sy,16,2,'#b58c52');
+     R(g,d.x-8,sy+4,16,1,'#a87c46');R(g,d.x-1,sy,2,6,'#b58c52')}
+   R(g,d.x-7,d.y-26,14,3,'#c9a06a');R(g,d.x-2,d.y-29,4,3,'#8a6a3a');
+   g.fillStyle='rgba(255,255,255,0.5)';
+   for(let i=0;i<3;i++){const ph=((time/1600+i*0.33)%1);
+     g.beginPath();g.arc(Math.round(d.x-4+i*4+Math.sin(ph*6+i)*2),Math.round(d.y-30-ph*14),Math.round(2+ph*3),0,7);g.fill()}
  }else if(d.kind==='crate'){
    R(g,d.x-7,d.y-8,14,10,'#b58c52');R(g,d.x-7,d.y-8,14,2,'#8a6a3a');R(g,d.x-1,d.y-8,2,10,'#8a6a3a');
  }
@@ -804,6 +816,9 @@ const ACTIONS={
  camp:[{t:'湖边钓鱼（小游戏）',d:'湖里的鱼更大，抛竿等咬钩收线',mg:'fishing'},
        {t:'营地套圈（小游戏）',d:'¥10 三个圈，套中奖品换钱',mg:'ring',cost:10},
        {t:'篝火边烤火发呆',d:'40 分钟，心情+14 健康+3',fx:{mood:14,health:3},min:40,pose:'sit'}],
+ bakery:[{t:'肉包子',d:'¥6，体力+18 心情+4，刚出笼烫手',cost:6,fx:{stamina:18,mood:4},min:20,pose:'eat'},
+         {t:'素包子',d:'¥4，体力+12，韭菜鸡蛋馅',cost:4,fx:{stamina:12},min:15,pose:'eat'},
+         {t:'豆浆油条套餐',d:'¥10，体力+26 心情+8 健康+2',cost:10,fx:{stamina:26,mood:8,health:2},min:25,pose:'eat'}],
  village:[{t:'买把雨伞',d:'¥15，下雨自动撑伞，不淋雨不掉健康',cost:15,umbrella:true,min:5},
           {t:'辣条+汽水',d:'¥6，心情+9 体力+5',cost:6,fx:{mood:9,stamina:5},min:15},
           {t:'帮刘姨搬货',d:'50 分钟，¥30，体力-9 心情+3',fx:{money:30,stamina:-9,mood:3},min:50,work:'搬货中…'}]
@@ -1095,7 +1110,7 @@ function doAction(b,a){
    S.delivery={x:target.doorX,y:target.doorY,name:target.name,reward,deadline:performance.now()+limitSec*1000,limitSec};
    S.works++;toast('接单！'+limitSec+' 秒内送到「'+target.name+'」，赏金 ¥'+reward+'，准时有小费');sfx.click();refreshHUD();save();return;
  }
- if(a.cost){S.money-=a.cost;if(b.id==='noodle'||b.id==='store'||b.id==='market')S.spentFood+=a.cost}
+ if(a.cost){S.money-=a.cost;if(['noodle','store','market','bakery','snack','school','nightmarket'].includes(b.id)&&a.pose==='eat')S.spentFood+=a.cost}
  if(a.umbrella){S.hasUmbrella=true;closePanel();toast('买了把小黄鸭雨伞，下雨自动撑开！');sfx.good();refreshHUD();save();return}
  const finish=()=>{
    let fx=a.fx?{...a.fx}:{};
@@ -2053,7 +2068,8 @@ const KEEPER_LINES={
  mall:['小丽：商场门口发传单，人多，递一张赚一张，小心城管。','小丽：逛累了就来吹空调，不要钱。'],
  camp:['老周：湖里有大鲤鱼，运气好还能钓到金鱼，值 90！','老周：晚上篝火边最舒服，套圈也好玩。'],
  village:['刘姨：下雨没伞可不行，15 块一把，小黄鸭的！','刘姨：新村啥都有，辣条汽水管够。'],
- site:['老李：搬砖看时机条，绿区中间按下最赚钱，连着中还有连击奖！','老李：搬满 10 块结账，手滑了费体力，稳住节奏。','老李：年轻人有力气，一天搬两趟，房租就出来了。']};
+ site:['老李：搬砖看时机条，绿区中间按下最赚钱，连着中还有连击奖！','老李：搬满 10 块结账，手滑了费体力，稳住节奏。','老李：年轻人有力气，一天搬两趟，房租就出来了。'],
+ bakery:['王婶：包子刚出笼！肉包子 6 块，皮薄馅大，趁热吃！','王婶：豆浆油条套餐最划算，10 块吃饱一上午。','王婶：素包子韭菜鸡蛋的，4 块一个，街坊都爱买。']};
 function talkTo(target){
  audio();
  const e=target.e;
