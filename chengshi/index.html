@@ -59,7 +59,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1d2b1a;font-family:
 #joyKnob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:rgba(247,227,176,.9);border:3px solid #6b4423}
 #btnBike{position:absolute;right:26px;bottom:182px;width:76px;height:52px;border-radius:14px;background:linear-gradient(#3e7cb1,#2d5d86);border:4px solid #1d3d5a;color:#fff8e2;font-family:inherit;font-size:15px;font-weight:bold;z-index:7;display:none}
 #btnInteract{position:absolute;right:26px;bottom:88px;width:76px;height:76px;border-radius:50%;background:linear-gradient(#b07a3f,#8a5a28);border:4px solid #54340f;color:#fff8e2;font-family:inherit;font-size:17px;font-weight:bold;z-index:7;display:none}
-.topbtns{position:absolute;right:10px;top:86px;z-index:6;display:flex;gap:6px}
+.topbtns{position:absolute;right:10px;top:86px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:62vw}
 .topbtns button{padding:5px 9px;font-family:inherit;font-weight:bold;font-size:12px;background:#f7e3b0;border:3px solid #6b4423;color:#4a2f16;cursor:pointer}
 .sumrow{display:flex;justify-content:space-between;border-bottom:2px dashed #b98d4f;padding:6px 2px;font-size:15px}
 #endTitle{font-size:38px;text-align:center;color:#a33b1e;text-shadow:2px 2px 0 #fff3cf;letter-spacing:3px}
@@ -125,7 +125,7 @@ body:not(.playing) #hud,body:not(.playing) #cal,body:not(.playing) .topbtns,body
  <div class="row"><span class="lab">健康</span><div class="bar"><i id="barHealth" style="background:#e86a5e"></i><span id="valHealth"></span></div></div>
 </div>
 <div id="cal" class="panel"><div id="calDay">第 1 天</div><div id="calTime">08:00</div></div>
-<div class="topbtns"><button id="btnMusic">音乐:开</button><button id="btnMute">音效:开</button><button id="btnPause">暂停</button></div>
+<div class="topbtns"><button id="btnGoals">目标</button><button id="btnShop">商店</button><button id="btnDex">图鉴</button><button id="btnMusic">音乐:开</button><button id="btnMute">音效:开</button><button id="btnPause">暂停</button></div>
 <div id="objective" class="panel">目标：先找份活干，活过 7 天</div>
 <canvas id="minimap" width="156" height="108"></canvas>
 <div id="prompt" class="panel"></div>
@@ -167,7 +167,8 @@ body:not(.playing) #hud,body:not(.playing) #cal,body:not(.playing) .topbtns,body
 <div class="overlay" id="endScreen"><div class="sheet panel">
  <div id="endTitle"></div><p id="endText" style="text-align:center"></p><div id="endSummary"></div>
  <button class="btn green center" id="btnCopy">复制分享文案</button>
- <button class="btn center" id="btnAgain">再来一周</button>
+ <button class="btn center" id="btnEndless" style="display:none;background:linear-gradient(#3e7cb1,#2d5d86);border-color:#1d3d5a">继续生活（无尽模式）</button>
+ <button class="btn center" id="btnAgain">再来一周（图鉴成就保留）</button>
 </div></div>
 <div class="overlay" id="pauseScreen"><div class="sheet panel">
  <h2 style="text-align:center">暂停</h2>
@@ -288,6 +289,11 @@ function drawPerson(pal,dir,frame){
  return outlineSprite(c);
 }
 const SPRITES=PALETTES.map(pal=>{const o={};for(const d of['down','up','left','right'])o[d]=[0,1,2,3].map(f=>drawPerson(pal,d,f));return o});
+const OUTFIT_PALS=[PALETTES[0],
+ {...PALETTES[0],top:'#3e7cb1',topD:'#2d5d86',pants:'#2e2e38',shoes:'#ffffff',pack:'#e86a2e',packD:'#b54d1e'},
+ {...PALETTES[0],top:'#4c6b3a',topD:'#38502a',pants:'#6b5a43',shoes:'#3a2a1a',pack:'#8a5a28',packD:'#6b4423'}];
+const PLAYER_SPRITES=OUTFIT_PALS.map(pal=>{const o={};for(const d of['down','up','left','right'])o[d]=[0,1,2,3].map(f=>drawPerson(pal,d,f));return o});
+function playerSprites(){return PLAYER_SPRITES[(typeof S!=='undefined'&&S&&S.outfit)||0]}
 function drawAnimal(kind,frame,dir){
  const[c,g]=mkCanvas(16,12),f=dir==='left'?-1:1,bob=frame?0:1,x0=2;
  const body=kind==='cat'?'#e8a13a':'#a8763e',dark=kind==='cat'?'#c07f24':'#7d5527',belly='#f7e3b0';
@@ -790,7 +796,8 @@ const ACTIONS={
           {t:'帮忙卸货',d:'1 小时，¥38，体力-14',fx:{money:38,stamina:-14},min:60,work:'卸货中…'}],
  carwash:[{t:'擦车（小游戏）',d:'拖动抹布擦净污渍，越干净工钱越高，约 ¥40~80',mg:'wash'},
           {t:'给轮胎打气',d:'30 分钟，¥18，体力-5',fx:{money:18,stamina:-5},min:30,work:'打气中…'}],
- mall:[{t:'商场门口发传单（小游戏）',d:'人流大，递一张赚一张，躲开城管',mg:'flyer'},
+ mall:[{t:'升级商店',d:'自行车/新衣服/单间/电动车，赚钱的奔头都在这',shop:true},
+       {t:'商场门口发传单（小游戏）',d:'人流大，递一张赚一张，躲开城管',mg:'flyer'},
        {t:'逛商场吹空调',d:'40 分钟，心情+10 体力+4',fx:{mood:10,stamina:4},min:40}],
  snack:[{t:'麻辣烫',d:'¥16，体力+22 心情+8 健康-2',cost:16,fx:{stamina:22,mood:8,health:-2},min:30,pose:'eat'},
         {t:'烤串+奶茶',d:'¥24，体力+26 心情+14',cost:24,fx:{stamina:26,mood:14},min:35,pose:'eat'}],
@@ -835,7 +842,10 @@ let S=null;
 function newState(){
  return{day:1,min:8*60,money:200,stamina:82,mood:72,health:84,
   x:10*T,y:11*T,dir:'down',earned:0,spentFood:0,spentSleep:0,works:0,events:0,
-  delivery:null,warned:false,usedEvents:[],over:false,hasUmbrella:false,fishDex:{}};
+  delivery:null,warned:false,usedEvents:[],over:false,hasUmbrella:false,fishDex:{},
+  goals:null,goalDay:0,dayStats:{earn:0,hot:0,chat:0,fish:0,work:0,pet:0},
+  upgrades:{},outfit:0,favor:{},giftDay:{},helpUsed:{},story:0,storyChoice:0,
+  endless:false,week:1,firstPay:false,talked:{},stats:{chat:0,pet:0,fish:0,works:0}};
 }
 const player={x:0,y:0,dir:'down',frame:0,animT:0,moving:false,run:false};
 let npcs=[],animals=[],particles=[],butterflies=[];
@@ -1000,14 +1010,14 @@ let hudSig='';
 function refreshHUD(){
  if(!S)return;
  const sig=[Math.round(S.money),Math.round(S.stamina),Math.round(S.mood),Math.round(S.health),S.day,Math.floor(S.min),
-   S.delivery?Math.ceil((S.delivery.deadline-performance.now())/1000):-1].join('|');
+   S.delivery?Math.ceil((S.delivery.deadline-performance.now())/1000):-1,S.goals?S.goals.map(g=>g.done?1:0).join('')+Math.floor(S.dayStats.earn):'',S.endless?S.week:0].join('|');
  if(sig===hudSig)return;hudSig=sig;
  $('money').textContent='¥'+Math.round(S.money);
  for(const[k,cap]of[['stamina','Stamina'],['mood','Mood'],['health','Health']]){
    $('bar'+cap).style.width=clamp(S[k],0,100)+'%';
    $('val'+cap).textContent=Math.round(S[k]);
  }
- $('calDay').textContent='第 '+S.day+' 天';
+ $('calDay').textContent='第 '+S.day+' 天'+(S.endless?' · 无尽第'+S.week+'周':'');
  $('calTime').textContent=fmtTime(S.min);
  let obj='目标：活过 7 天，攒钱站稳脚跟';
  if(S.delivery){const left=Math.max(0,Math.round((S.delivery.deadline-performance.now())/1000));
@@ -1016,6 +1026,7 @@ function refreshHUD(){
  else if(S.stamina<28)obj='体力告急：吃点东西或休息';
  else if(S.health<35)obj='健康告急：去社区诊所看看';
  else if(S.money<60)obj='钱包告急：去外卖站/工地/菜市场赚钱';
+ else obj=goalText()||obj;
  $('objective').textContent=obj;
 }
 function toast(msg,ms){
@@ -1030,7 +1041,7 @@ function applyFx(fx){
  if(!fx)return;
  if(S&&mode!=='start')for(const k of['money','stamina','mood','health'])if(fx[k])addFloater(player.x,player.y-38,(k==='money'?'¥':{stamina:'体力',mood:'心情',health:'健康'}[k])+(fx[k]>0?'+':'')+Math.round(fx[k]),fx[k]>0?'#2e7d32':'#c0392b');
  for(const k of['money','stamina','mood','health'])if(fx[k])S[k]+=fx[k];
- if(fx.money>0)S.earned+=fx.money;
+ if(fx.money>0){S.earned+=fx.money;if(!inGoalReward&&mode!=='start')setTimeout(()=>bumpStat('earn',fx.money),0)}
  S.stamina=clamp(S.stamina,0,100);S.mood=clamp(S.mood,0,100);S.health=clamp(S.health,0,100);
  refreshHUD();
 }
@@ -1071,6 +1082,7 @@ function startProgress(text,sec,done){
 }
 function doAction(b,a){
  audio();startMusic();
+ if(a.shop){openShop();return}
  if(a.mg){closePanel();startMinigame(a.mg);return}
  if(a.sleep){sleep(a.sleep,a.cost||0);return}
  if(a.delivery){
@@ -1078,7 +1090,7 @@ function doAction(b,a){
    const spots=BUILDINGS.filter(x=>x.id!==b.id);
    const target=spots[(Math.random()*spots.length)|0];
    const dist=Math.hypot(target.doorX-player.x,target.doorY-player.y);
-   const reward=Math.round(clamp(45+dist/11,45,195));
+   const reward=Math.round(clamp(45+dist/11,45,195)*(S.upgrades&&S.upgrades.phone?1.15:1));
    const limitSec=Math.round(dist/68+22);
    S.delivery={x:target.doorX,y:target.doorY,name:target.name,reward,deadline:performance.now()+limitSec*1000,limitSec};
    S.works++;toast('接单！'+limitSec+' 秒内送到「'+target.name+'」，赏金 ¥'+reward+'，准时有小费');sfx.click();refreshHUD();save();return;
@@ -1096,7 +1108,7 @@ function doAction(b,a){
    if(a.fish){const roll=Math.random();
      fx=roll<0.3?{mood:6}:{money:25+((Math.random()*55)|0),stamina:-6,mood:8};
      toast(fx.money?'钓到一条大鱼，卖了 ¥'+fx.money+'！':'鱼没上钩，吹了半天河风，心情不错')}
-   applyFx(fx);advanceTime(a.min||30);S.works++;
+   applyFx(fx);advanceTime(a.min||30);S.works++;if(a.pose==='eat')bumpStat('hot',1);if(fx.money>0){bumpStat('work',1);firstPayBonus()}
    if(fx.money>0)sfx.coin();else sfx.good();
    if(!a.stall)toast(a.t+' 完成'+(fxText(fx)?'（'+fxText(fx)+'）':''));
    checkEnd();save();
@@ -1106,33 +1118,49 @@ function doAction(b,a){
  refreshHUD();
 }
 function advanceTime(min){
+ if(S.sleeping)return; // 睡觉演出中不重复触发午夜结算
  S.min+=min;
  if(S.min>=24*60&&!S.over){sleepRough();return}
  if(S.min>=23*60&&!S.warned){S.warned=true;toast('23 点了，再不睡就要睡路边了！',3400);sfx.bad()}
  refreshHUD();
 }
 function sleep(kind,cost){
+ if(S.sleeping)return;S.sleeping=true;
  closePanel();player.pose='nap';
  const fade=$('fade');fade.style.opacity='1';
- if(cost){S.money-=cost;S.spentSleep+=cost}
+ if(cost&&!(kind==='hostel'&&S.upgrades&&S.upgrades.room)){S.money-=cost;S.spentSleep+=cost}
  const conf={station:{st:52,mood:-6,health:-2,msg:'在车站长椅上凑合了一晚，腰酸背痛。'},
              netbar:{st:66,mood:-2,health:-3,msg:'在网吧椅子上睡得迷迷糊糊，耳边全是键盘声。'},
-             hostel:{st:96,mood:8,health:6,msg:'热水澡+上下铺，一觉睡到大天亮！'}}[kind];
+             hostel:(S.upgrades&&S.upgrades.room)?{st:100,mood:13,health:8,msg:'回到自己的单间，关上门就是家，睡得格外香。'}:{st:96,mood:8,health:6,msg:'热水澡+上下铺，一觉睡到大天亮！'}}[kind];
  S.stamina=conf.st;applyFx({mood:conf.mood,health:conf.health});
  setTimeout(()=>{player.pose=null;nextDay(conf.msg);fade.style.opacity='0'},750);sfx.sleep();
 }
 function sleepRough(){
+ if(S.sleeping)return;S.sleeping=true;
  S.stamina=44;applyFx({mood:-12,health:-8});
  const fade=$('fade');fade.style.opacity='1';
  setTimeout(()=>{nextDay('你撑不住，在路边睡倒了。醒来时浑身酸痛，钱包还在，万幸。');fade.style.opacity='0'},750);
 }
 function nextDay(msg){
+ S.sleeping=false;
  S.day++;S.min=8*60;S.warned=false;S.delivery=null;
- S.money-=15; // 每日交通杂费
- if(S.day>7){finishGame();return}
+ const fee=15+(S.endless?(S.week-1)*10:0);
+ S.money-=fee; // 每日交通杂费（无尽模式物价随周上涨）
+ if(S.day>7&&!S.endless){finishGame();return}
+ let extra='';
+ if(S.endless&&(S.day-1)%7===0&&S.day>8){
+   S.week++;const rent=Math.round(120*(1+(S.week-2)*0.25));
+   S.money-=rent;extra='【每周结算】进入无尽第 '+S.week+' 周，房租物价 -¥'+rent+'。';
+ }
+ genGoals();
+ const ev=dayEventOf(S.day),tm=dayEventOf(S.day+1);
  player.x=35*T;player.y=25*T;
- showBanner('第 '+S.day+' 天',msg+'（交通杂费 -¥15，家当 ¥'+Math.round(S.money)+'）');
- refreshHUD();save();checkEnd();
+ showBanner('第 '+S.day+' 天',msg+'（杂费 -¥'+fee+'，家当 ¥'+Math.round(S.money)+'）今天「'+ev.t+'」'+ev.d+'；明日预告「'+tm.t+'」。'+extra);
+ refreshHUD();save();checkEnd();checkAch();
+}
+function firstPayBonus(){
+ if(S.firstPay)return;S.firstPay=true;
+ setTimeout(()=>{applyFx({money:20,mood:6});toast('🎉 第一笔收入到账！新手补贴 ¥20，日子转起来了',3600);sfx.coin();save()},350);
 }
 function showBanner(day,sub){
  $('bannerDay').textContent=day;$('bannerSub').textContent=sub;
@@ -1144,8 +1172,10 @@ function checkEnd(){
  if(S.health<=0||S.mood<=0)finishGame();
 }
 function finishGame(){
- if(S.over)return;S.over=true;mode='end';
+ if(S.over)return;S.over=true;S.sleeping=false;mode='end';
  const key=endingFor(S),e=ENDINGS[key];
+ META.endings[key]=(META.endings[key]||0)+1;META.runs++;saveMeta();checkAch();
+ $('btnEndless').style.display=(S.health>0&&S.mood>0)?'block':'none';
  $('endTitle').textContent=e.t;$('endText').textContent=e.x;
  $('endSummary').innerHTML=
   '<div class="sumrow"><span>坚持天数</span><b>'+Math.min(S.day,7)+' 天</b></div>'+
@@ -1154,13 +1184,27 @@ function finishGame(){
   '<div class="sumrow"><span>吃饭花掉</span><b>¥'+Math.round(S.spentFood)+'</b></div>'+
   '<div class="sumrow"><span>住宿花掉</span><b>¥'+Math.round(S.spentSleep)+'</b></div>'+
   '<div class="sumrow"><span>干活次数</span><b>'+S.works+' 次</b></div>'+
-  '<div class="sumrow"><span>人生意外</span><b>'+S.events+' 件</b></div>';
+  '<div class="sumrow"><span>人生意外</span><b>'+S.events+' 件</b></div>'+
+  '<div class="sumrow"><span>成就解锁</span><b>'+Object.keys(META.ach).length+'/'+ACHS.length+'</b></div>'+
+  '<div class="sumrow"><span>结局图鉴</span><b>'+Object.keys(META.endings).length+'/5</b></div>';
  $('endScreen').style.display='flex';
  try{localStorage.removeItem('chengshi-pixel-save')}catch(err){}
  sfx.good();
 }
 function maybeEvent(){
  if(mode!=='play'||!S||S.over)return;
+ const st=STORY[S.story||0];
+ if(st&&S.day>=st.day&&S.min>10*60){
+   S.story++;S.events++;mode='event';
+   $('eventTitle').textContent=st.t;typewrite($('eventText'),st.x);
+   const box=$('eventActions');box.innerHTML='';
+   for(const[label,result,fx]of[st.a,st.b]){
+     const btn=document.createElement('button');btn.className='btn';btn.textContent=label;
+     btn.onclick=()=>{applyFx(fx);$('eventScreen').style.display='none';mode='play';toast(result,3600);sfx.click();checkEnd();save()};
+     box.appendChild(btn);
+   }
+   $('eventScreen').style.display='flex';sfx.click();return;
+ }
  const pool=EVENTS.map((e,i)=>i).filter(i=>!S.usedEvents.includes(i));
  if(!pool.length)return;
  const idx=pool[(Math.random()*pool.length)|0],e=EVENTS[idx];
@@ -1184,21 +1228,177 @@ function loadSave(){
 }
 function startGame(fromSave){
  audio();startMusic();
- S=fromSave||newState();S.hasUmbrella=!!S.hasUmbrella;S.fishDex=S.fishDex||{};player.riding=false;player.parkedBike=null;
+ S=fromSave||newState();S.hasUmbrella=!!S.hasUmbrella;S.fishDex=S.fishDex||{};
+ S.upgrades=S.upgrades||{};S.favor=S.favor||{};S.giftDay=S.giftDay||{};S.helpUsed=S.helpUsed||{};
+ S.stats=S.stats||{chat:0,pet:0,fish:0,works:0};S.talked=S.talked||{};S.week=S.week||1;
+ player.riding=false;player.parkedBike=null;player.dist=0;genGoals();
  player.x=S.x||10*T;player.y=S.y||11*T;player.dir=S.dir||'down';
  spawnActors();
  $('startScreen').style.display='none';$('endScreen').style.display='none';document.body.classList.add('playing');
  mode='play';refreshHUD();
- if(!fromSave)showBanner('第 1 天','揣着 200 块，先找份活干吧。共享单车停放点扫码 ¥2，跑图快得多！');
+ if(!fromSave)showBanner('第 1 天','揣着 200 块。今日目标：赚 ¥150、吃顿热饭、聊两个人。先去外卖站/工地，第一笔收入有补贴！');
  save();
 }
+
+
+/* ===== 留存系统：每日目标/升级商店/好感/图鉴成就/无尽/预告/剧情 ===== */
+const META_KEY='chengshi-meta-v1';
+let META={fish:{},bf:{},endings:{},ach:{},bestMoney:0,runs:0};
+try{const m=JSON.parse(localStorage.getItem(META_KEY)||'null');if(m&&typeof m==='object')META={...META,...m}}catch(e){}
+function saveMeta(){try{localStorage.setItem(META_KEY,JSON.stringify(META))}catch(e){}}
+const DAY_EVENTS=[
+ {id:'market',t:'夜市大集',d:'摆摊、套圈收益 +20%'},
+ {id:'hire',t:'招工日',d:'搬砖、分拣工钱 +20%'},
+ {id:'rain',t:'阴雨天',d:'记得带伞，河边钓鱼的人少'},
+ {id:'fair',t:'赶集日',d:'菜市场客人多，摆摊接待更赚'},
+ {id:'sunny',t:'晴空万里',d:'钓鱼、投篮心情奖励翻倍'}];
+function dayEventOf(day){return DAY_EVENTS[((day*7+3)%DAY_EVENTS.length+DAY_EVENTS.length)%DAY_EVENTS.length]}
+const GOAL_POOL=[
+ {k:'earn',t:'今天赚到 ¥150',target:150,reward:{money:30},rd:'奖励 ¥30'},
+ {k:'earn',t:'今天赚到 ¥220',target:220,reward:{money:45,mood:5},rd:'奖励 ¥45+心情5'},
+ {k:'hot',t:'吃一顿热乎饭',target:1,reward:{mood:8},rd:'奖励 心情+8'},
+ {k:'chat',t:'和 2 个人聊聊天',target:2,reward:{mood:8,money:10},rd:'奖励 ¥10+心情8'},
+ {k:'fish',t:'钓到 1 条鱼',target:1,reward:{money:25},rd:'奖励 ¥25'},
+ {k:'work',t:'完成 2 份工作',target:2,reward:{money:35},rd:'奖励 ¥35'},
+ {k:'pet',t:'摸摸小动物',target:1,reward:{mood:10},rd:'奖励 心情+10'}];
+function genGoals(){
+ if(!S||S.goalDay===S.day&&S.goals)return;
+ S.goalDay=S.day;S.dayStats={earn:0,hot:0,chat:0,fish:0,work:0,pet:0};
+ const r=mulberry(9000+S.day*131+(S.week||1)*17);
+ const pool=[...GOAL_POOL];S.goals=[];
+ // 第一天固定给「赚150+热饭+聊天」，30秒内就知道今天干嘛
+ const picks=S.day===1&&!S.endless?[0,2,3]:null;
+ for(let i=0;i<3;i++){
+   const idx=picks?picks[i]:Math.floor(r()*pool.length);
+   const g=picks?GOAL_POOL[idx]:pool.splice(idx,1)[0];
+   S.goals.push({k:g.k,t:g.t,target:g.target,reward:g.reward,rd:g.rd,done:false});
+ }
+}
+let inGoalReward=false;
+function bumpStat(k,n){
+ if(!S||S.over)return;genGoals();
+ S.dayStats[k]=(S.dayStats[k]||0)+(n||1);
+ if(S.stats&&k in S.stats)S.stats[k]+=(n||1);
+ for(const g of S.goals){
+   if(g.done||g.k!==k)continue;
+   if(S.dayStats[k]>=g.target){
+     g.done=true;inGoalReward=true;const rw={...g.reward};if(S.upgrades&&S.upgrades.phone&&rw.money)rw.money+=10;applyFx(rw);inGoalReward=false;
+     toast('✅ 每日目标完成：'+g.t+'（'+g.rd+'）',3400);sfx.good();
+     addFloater(player.x,player.y-52,'目标完成!','#2e7d32');
+   }
+ }
+ checkAch();refreshHUD();save();
+}
+function goalText(){
+ if(!S||!S.goals)return'';
+ const g=S.goals.find(x=>!x.done);
+ if(!g)return'今日目标全完成 ✅ 明天见';
+ return '今日目标 '+S.goals.filter(x=>x.done).length+'/3：'+g.t+'（'+Math.min(Math.floor(S.dayStats[g.k]||0),g.target)+'/'+g.target+'）';
+}
+const UPGRADES=[
+ {id:'bike',t:'自己的自行车',price:350,d:'不用扫码，点骑车/F 随时上车，跑图自由'},
+ {id:'outfit1',t:'潮牌卫衣套装',price:180,d:'换装！蓝卫衣+橙背包，整个人精神了，心情上限感拉满'},
+ {id:'phone',t:'新手机',price:450,d:'接单更快：外卖赏金 +15%，每日目标奖励 +¥10'},
+ {id:'room',t:'租一间单间',price:600,d:'有自己的窝了：住旅舍免费且恢复满格，每晚心情+5'},
+ {id:'outfit2',t:'工装机能套装',price:320,d:'换装！军绿工装，干活都带风'},
+ {id:'ebike',t:'电动车',price:900,d:'速度拉满（比自行车快三成），随时骑，送外卖神器'}];
+function buyUpgrade(u){
+ if(S.upgrades[u.id]){toast('已经买过了');return}
+ if(S.money<u.price){toast('还差 ¥'+(u.price-Math.round(S.money))+'，再干两天活吧');sfx.bad();return}
+ S.money-=u.price;S.upgrades[u.id]=true;
+ if(u.id==='outfit1')S.outfit=1;
+ if(u.id==='outfit2')S.outfit=2;
+ applyFx({mood:12});toast('🎉 买下「'+u.t+'」！日子往前迈了一步',3600);sfx.coin();
+ checkAch();refreshHUD();save();openShop();
+}
+function openShop(){
+ if(!S)return;mode='panel';sfx.click();
+ $('panelTitle').textContent='升级商店 · 给生活添置点啥';
+ typewrite($('panelDesc'),'赚钱的奔头都在这儿：家当 ¥'+Math.round(S.money)+'。认真干一周，能拿下 1~2 件。');
+ const box=$('panelActions');box.innerHTML='';
+ for(const u of UPGRADES){
+   const btn=document.createElement('button');btn.className='btn'+(S.upgrades[u.id]?' green':'');
+   btn.innerHTML=(S.upgrades[u.id]?'✅ ':'')+u.t+' ¥'+u.price+'<small>'+u.d+(S.upgrades[u.id]?'（已拥有）':S.money<u.price?'（还差 ¥'+(u.price-Math.round(S.money))+'）':'')+'</small>';
+   btn.disabled=!!S.upgrades[u.id];
+   btn.onclick=()=>buyUpgrade(u);box.appendChild(btn);
+ }
+ $('panelScreen').style.display='flex';
+}
+function openGoals(){
+ if(!S)return;genGoals();mode='panel';sfx.click();
+ const ev=dayEventOf(S.day),tm=dayEventOf(S.day+1);
+ $('panelTitle').textContent='第 '+S.day+' 天 · 今日目标';
+ typewrite($('panelDesc'),'今天是「'+ev.t+'」：'+ev.d+'。明日预告：「'+tm.t+'」'+tm.d+'。');
+ const box=$('panelActions');box.innerHTML='';
+ for(const g of S.goals){
+   const btn=document.createElement('button');btn.className='btn'+(g.done?' green':'');
+   btn.innerHTML=(g.done?'✅ ':'⬜ ')+g.t+'（'+Math.min(Math.floor(S.dayStats[g.k]||0),g.target)+'/'+g.target+'）<small>'+g.rd+'</small>';
+   btn.disabled=true;box.appendChild(btn);
+ }
+ const shop=document.createElement('button');shop.className='btn center';shop.textContent='去升级商店看看奔头';
+ shop.onclick=openShop;box.appendChild(shop);
+ $('panelScreen').style.display='flex';
+}
+const ACHS=[
+ {id:'first100',t:'第一桶金',d:'累计赚到 ¥100',ok:()=>S&&S.earned>=100},
+ {id:'earn1000',t:'小镇打工王',d:'累计赚到 ¥1000',ok:()=>S&&S.earned>=1000},
+ {id:'works10',t:'劳模',d:'完成 10 份工作',ok:()=>S&&S.works>=10},
+ {id:'fish5',t:'钓鱼佬',d:'累计钓到 5 条鱼',ok:()=>S&&S.stats&&S.stats.fish>=5},
+ {id:'gold',t:'金鱼传说',d:'钓到稀有金鱼',ok:()=>!!META.fish['稀有金鱼']},
+ {id:'pet5',t:'动物之友',d:'摸小动物 5 次',ok:()=>S&&S.stats&&S.stats.pet>=5},
+ {id:'chat10',t:'小镇百事通',d:'和人聊天 10 次',ok:()=>S&&S.stats&&S.stats.chat>=10},
+ {id:'rich800',t:'家当 ¥800',d:'家当达到 ¥800',ok:()=>S&&S.money>=800},
+ {id:'upgrade',t:'添置家当',d:'买下第一件升级',ok:()=>S&&Object.keys(S.upgrades||{}).length>=1},
+ {id:'favor60',t:'有人惦记',d:'一位 NPC 好感达到 60',ok:()=>S&&Object.values(S.favor||{}).some(v=>v>=60)},
+ {id:'survive7',t:'活过一周',d:'坚持到第 7 天',ok:()=>S&&S.day>=7},
+ {id:'endless',t:'继续生活',d:'进入无尽模式',ok:()=>S&&S.endless}];
+function checkAch(){
+ if(!S)return;let changed=false;
+ for(const a of ACHS){
+   if(META.ach[a.id])continue;
+   let ok=false;try{ok=a.ok()}catch(e){}
+   if(ok){META.ach[a.id]=1;changed=true;toast('🏆 成就解锁：'+a.t+'（'+a.d+'）',3400);sfx.good()}
+ }
+ if(S.money>META.bestMoney){META.bestMoney=Math.round(S.money);changed=true}
+ if(changed)saveMeta();
+}
+const BF_NAMES=['粉蝶','金斑蝶','蓝闪蝶','紫蝶'];
+function openDex(){
+ if(!S)return;mode='panel';sfx.click();
+ $('panelTitle').textContent='收集图鉴 · 跨局保留';
+ const fishNames=['小鲫鱼','大鲤鱼','稀有金鱼','破鞋'];
+ const fishTxt=fishNames.map(n=>n+'×'+Math.max(META.fish[n]||0,S.fishDex[n]||0)).join(' · ');
+ const bfTxt=BF_NAMES.map((n,i)=>(META.bf[i]?'🦋':'⬜')+n).join(' · ');
+ const endTxt=Object.values(ENDINGS).map(e=>e.t).join('/');
+ const gotEnd=Object.keys(META.endings).length;
+ typewrite($('panelDesc'),'鱼：'+fishTxt+'。蝴蝶（靠近就能收录）：'+bfTxt+'。结局 '+gotEnd+'/5（'+endTxt+'）。历史最佳家当 ¥'+META.bestMoney+'。');
+ const box=$('panelActions');box.innerHTML='';
+ for(const a of ACHS){
+   const btn=document.createElement('button');btn.className='btn'+(META.ach[a.id]?' green':'');
+   btn.innerHTML=(META.ach[a.id]?'🏆 ':'⬜ ')+a.t+'<small>'+a.d+'</small>';
+   btn.disabled=true;box.appendChild(btn);
+ }
+ $('panelScreen').style.display='flex';
+}
+function favorOf(name){return (S.favor&&S.favor[name])||0}
+function hearts(v){const n=Math.round(v/20);return '♥'.repeat(n)+'♡'.repeat(5-n)}
+function addFavor(name,n){
+ S.favor=S.favor||{};S.favor[name]=clamp((S.favor[name]||0)+n,0,100);checkAch();
+}
+const STORY=[
+ {day:2,t:'老乡阿强（1/3）',x:'火车站碰见老乡阿强，他刚被中介坑了押金，蹲在台阶上抽烟：「借我 50 吃饭，发工资双倍还你。」',
+  a:['借他 ¥50','阿强红着眼眶：这情我记下了。',{money:-50,mood:4}],b:['请他吃碗面','¥12，一碗面下肚，他话多了起来。',{money:-12,mood:6}]},
+ {day:4,t:'老乡阿强（2/3）',x:'阿强找到快递站的活了，塞给你一瓶水：「上次多亏你。明天我带你去个好活，计件的。」',
+  a:['跟他去看看','明天分拣工钱有着落了，心里踏实。',{mood:8}],b:['先忙自己的','阿强点点头：行，有事喊我。',{mood:3}]},
+ {day:6,t:'老乡阿强（3/3）',x:'阿强发工资了，硬塞给你一个信封：「说好的双倍。兄弟，以后在这镇上，咱互相照应。」',
+  a:['收下','信封里 ¥120，老乡的情谊沉甸甸。',{money:120,mood:12}],b:['只收一半','阿强愣了下，笑着捶你一拳：够意思！',{money:60,mood:14}]}];
 
 /* ===== 渲染与主循环 ===== */
 const canvas=$('game'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
 let viewW=480,viewH=270,camX=0,camY=0,camFX=null,camFY=null,rainUntil=0,rainStart=0,nextRain=performance.now()+50000,eventAt=performance.now()+55000,lastStepSfx=0,miniAt=0,lastIW=0,lastIH=0;
 function resize(force){
  const scale=clamp(Math.floor(Math.min(innerWidth/300,innerHeight/210)),2,5);
- const nw=Math.max(160,Math.floor(innerWidth/scale)),nh=Math.max(160,Math.floor(innerHeight/scale));
+ let nw=Math.max(160,Math.floor(innerWidth/scale)),nh=Math.max(160,Math.floor(innerHeight/scale));nw-=nw%2;nh-=nh%2; // 偶数视口：人物屏幕锚点恒定
  if(!force&&nw===canvas.width&&nh===canvas.height)return; // 尺寸没真变就不清屏
  viewW=nw;viewH=nh;
  canvas.width=viewW;canvas.height=viewH;ctx.imageSmoothingEnabled=false;
@@ -1263,7 +1463,7 @@ function prerenderGround(){
  groundCanvas=c;
 }
 function drawUmbrella(x,y,color,now,seed){
- const bob=Math.round(Math.sin(now/300+(seed||0))*1);
+ const bob=Math.round(Math.sin(now/950+(seed||0))*0.34); // 摆幅约原来的1/3、频率放慢，伞与人物同像素步进
  const cx=Math.round(x),cy=Math.round(y)-34+bob;
  // 伞面：像素弧形三层 + 扇骨 + 伞尖
  R(ctx,cx-1,cy-7,2,4,'#6b4423');
@@ -1275,7 +1475,7 @@ function drawUmbrella(x,y,color,now,seed){
  R(ctx,cx-1,cy-2,2,2,'rgba(0,0,0,0.18)');R(ctx,cx+5,cy-1,2,2,'rgba(0,0,0,0.18)');
  R(ctx,cx,cy+3,2,12,'#4a3220');R(ctx,cx,cy+14,4,2,'#4a3220');
  // 伞沿滴水
- if(Math.floor(now/420+(seed||0))%3===0){R(ctx,cx-12,cy+6,1,3,'rgba(168,212,232,0.9)');R(ctx,cx+11,cy+6,1,3,'rgba(168,212,232,0.9)')}
+ if(Math.floor(now/760+(seed||0))%3===0){R(ctx,cx-12,cy+6,1,3,'rgba(168,212,232,0.9)');R(ctx,cx+11,cy+6,1,3,'rgba(168,212,232,0.9)')}
 }
 function drawBikeShape(x,y,dir,now,riding){
  const cx=Math.round(x),cy=Math.round(y);
@@ -1343,8 +1543,8 @@ function drawWorld(now){
    const e=fr<0.55?0:(fr-0.55)/0.45;const sm=e*e*(3-2*e);
    focusX=lerp(tour[i0][0],tour[i1][0],sm)*T;focusY=lerp(tour[i0][1],tour[i1][1],sm)*T;}
  // 整数镜头直跟：地面与人物同像素步进，消除平滑跟随的相对抖动（路过场景闪烁主因）
- camX=clamp(Math.round(focusX-viewW/2),0,Math.max(0,MW*T-viewW));
- camY=clamp(Math.round(focusY-viewH/2),0,Math.max(0,MH*T-viewH));
+ camX=clamp(Math.round(focusX)-viewW/2,0,Math.max(0,MW*T-viewW)); // 镜头锚定取整人物坐标
+ camY=clamp(Math.round(focusY)-viewH/2,0,Math.max(0,MH*T-viewH));
  if(!groundCanvas)prerenderGround();
  ctx.drawImage(groundCanvas,camX,camY,viewW,viewH,0,0,viewW,viewH);
  const x0=Math.max(0,Math.floor(camX/T)-1),x1=Math.min(MW-1,Math.ceil((camX+viewW)/T)+1);
@@ -1411,9 +1611,9 @@ function drawWorld(now){
  }
  for(const a of animals)draws.push({y:a.y,q:seq++,f:()=>{
    const img=ANIMAL_SPRITES[a.kind][a.dir==='left'?'left':'right'][a.frame%2];
-   shadow(a.x,a.y,12);ctx.drawImage(img,Math.round(a.x-camX-8),Math.round(a.y-camY-11));
+   shadow(a.x,a.y,12);ctx.drawImage(img,Math.round(a.x)-camX-8,Math.round(a.y)-camY-11);
  }});
- if(mode!=='start')draws.push({y:player.y,q:seq++,f:()=>drawActor(player,SPRITES[0],true)});
+ if(mode!=='start')draws.push({y:player.y,q:seq++,f:()=>drawActor(player,playerSprites(),true)});
  draws.sort((a,b)=>(a.y-b.y)||(a.q-b.q));for(const d of draws)d.f();
  // 蝴蝶（双翅扇动/花纹/触角）与花瓣
  for(const bf of butterflies)drawButterfly(bf,now);
@@ -1481,13 +1681,13 @@ function drawActor(e,sprites,isPlayer){
  if(riding)drawBikeShape(e.x-camX,e.y-camY,e.dir,now,true);
  else shadow(e.x,e.y,15);
  const img=sprites[e.dir][e.moving?e.frame:0];
- const px=Math.round(e.x-camX-8),py=Math.round(e.y-camY-31)-(riding?7:0);
+ const px=Math.round(e.x)-camX-8,py=Math.round(e.y)-camY-31-(riding?7:0); // 先取整世界坐标再减整数镜头，与地面同像素步进
  if(e.pose==='sit'||e.pose==='eat')ctx.drawImage(img,px,py+7,16,25);
  else if(e.pose==='nap')ctx.drawImage(img,px-4,py+16,24,15);
  else ctx.drawImage(img,px,py);
  const hasUmb=isPlayer?(S&&S.hasUmbrella):e.umb;
  if(rEnv>0.25&&mode!=='start'){
-   if(hasUmb)drawUmbrella(e.x-camX,e.y-camY-(riding?7:0),isPlayer?'#f2c14e':(e.umbC||'#3e7cb1'),now,(e.x+e.y)%7);
+   if(hasUmb)drawUmbrella(Math.round(e.x)-camX,Math.round(e.y)-camY-(riding?7:0),isPlayer?'#f2c14e':(e.umbC||'#3e7cb1'),now,(e.x+e.y)%7);
    else{ // 没伞：雨滴落在身上溅水花 + 衣服湿深色
      ctx.fillStyle='rgba(40,70,110,0.28)';ctx.fillRect(px+2,py+10,12,14);
      ctx.fillStyle='rgba(220,240,255,0.95)';
@@ -1549,6 +1749,10 @@ function toggleBike(){
  if(player.parkedBike&&Math.hypot(player.x-player.parkedBike.x,player.y-player.parkedBike.y)<34){
    player.riding=true;sfx.bell();toast('骑上车了！速度拉满，送外卖更快');return;
  }
+ if(S.upgrades&&(S.upgrades.bike||S.upgrades.ebike)){
+   player.riding=true;player.parkedBike=null;sfx.bell();
+   toast(S.upgrades.ebike?'骑上自己的电动车，风驰电掣！':'骑上自己的自行车，不用扫码啦');return;
+ }
  const dk=BIKE_DOCKS.find(d=>Math.hypot(player.x-d.x,player.y-d.y)<40);
  if(dk){
    if(S.money<2){toast('扫码要 ¥2，钱包不够啦');sfx.bad();return}
@@ -1579,11 +1783,21 @@ $('btnAgain').onclick=()=>startGame(null);
 $('btnResume').onclick=()=>togglePause(false);
 $('btnRestart').onclick=()=>{$('pauseScreen').style.display='none';startGame(null)};
 $('btnPause').onclick=()=>togglePause();
+$('btnGoals').onclick=()=>{audio();openGoals()};
+$('btnShop').onclick=()=>{audio();openShop()};
+$('btnDex').onclick=()=>{audio();openDex()};
+$('btnEndless').onclick=()=>{
+ S.over=false;S.endless=true;S.week=Math.max(2,S.week||1);S.day=Math.max(8,S.day);
+ S.min=8*60;S.warned=false;genGoals();checkAch();
+ $('endScreen').style.display='none';mode='play';document.body.classList.add('playing');
+ showBanner('无尽模式 · 第 '+S.week+' 周','7 天只是开始。房租物价随周上涨，攒钱买单间、电动车，活出个样子！');
+ refreshHUD();save();
+};
 $('btnMute').onclick=toggleMute;
 $('btnMusic').onclick=toggleMusic;
 $('btnCopy').onclick=()=>{
  const key=endingFor(S),e=ENDINGS[key];
- const txt='我在《城市生存一周》揣着200块活了'+Math.min(S.day,7)+'天，结局「'+e.t+'」，家当¥'+Math.round(S.money)+'。你能活几天？#抖音小站 #AI做游戏';
+ const txt='🏆《城市生存一周》结局「'+e.t+'」！揣200块活了'+S.day+'天，家当¥'+Math.round(S.money)+'，成就'+Object.keys(META.ach).length+'/'+ACHS.length+'，结局图鉴'+Object.keys(META.endings).length+'/5。你能混成啥样？#抖音小站 #AI做游戏 #城市生存';
  if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('分享文案已复制'));
  else toast(txt,5000);
 };
@@ -1593,7 +1807,14 @@ if('ontouchstart'in window||navigator.maxTouchPoints>0){document.body.classList.
  function setKnob(dx,dy){const r=joy.clientWidth/2-22;knob.style.left=(joy.clientWidth/2-22+dx*r*0.85)+'px';knob.style.top=(joy.clientHeight/2-22+dy*r*0.85)+'px'}
  function joyMove(cx,cy){const r=joy.getBoundingClientRect();
    let dx=(cx-(r.left+r.width/2))/(r.width/2),dy=(cy-(r.top+r.height/2))/(r.height/2);
-   const len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}
+   let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len;len=1}
+   if(len<0.18){joyVec={x:0,y:0};setKnob(0,0);return} // 死区，防手指微抖
+   // 方向吸附到 8 向（±11°内），消除斜向亚像素抖动；力度量化 0.25 档
+   let ang=Math.atan2(dy,dx);const snap=Math.PI/4;
+   const snapped=Math.round(ang/snap)*snap;
+   if(Math.abs(((ang-snapped+Math.PI*3)%(Math.PI*2))-Math.PI)<0.20)ang=snapped;
+   const mag=Math.round(len*4)/4;
+   dx=Math.cos(ang)*mag;dy=Math.sin(ang)*mag;
    joyVec={x:dx,y:dy};setKnob(dx,dy)}
  joy.addEventListener('pointerdown',e=>{id=e.pointerId;try{joy.setPointerCapture(e.pointerId)}catch(err){}audio();joyMove(e.clientX,e.clientY);e.preventDefault()});
  joy.addEventListener('pointermove',e=>{if(e.pointerId===id)joyMove(e.clientX,e.clientY)});
@@ -1604,9 +1825,17 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(mode==='play')togglePause(true)}});
 addEventListener('beforeunload',save);
 /* 更新 */
-let lastT=performance.now();
+let lastT=performance.now(),accT=0;
 function update(now){
- const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+ // 固定时间步长 60Hz：帧率波动不改变每步位移，人物不抖
+ let frameDt=Math.min(0.1,(now-lastT)/1000);lastT=now;accT+=frameDt;
+ const STEP=1/60;let steps=0;
+ while(accT>=STEP&&steps<3){accT-=STEP;steps++;tickUpdate(STEP,now,accT<STEP||steps>=3)}
+ if(steps===0)tickUpdate(0,now,true);
+ if(accT>=STEP)accT=0;
+ requestAnimationFrame(update);
+}
+function tickUpdate(dt,now,draw){
  if(mode==='play'&&S&&!S.over){
    let dx=0,dy=0;
    if(keys['a']||keys['arrowleft'])dx-=1;
@@ -1618,8 +1847,9 @@ function update(now){
    player.moving=len>0.15;
    player.run=!!keys['shift']||len>0.92;
    if(player.moving){
-     dx/=Math.max(1,len);dy/=Math.max(1,len);
-     let speed=player.riding?238:(player.run?152:90);
+     const magQ=clamp(Math.round(Math.min(1,len)*4)/4,0.25,1); // 速度量化档位
+     dx=dx/Math.max(0.001,len)*magQ;dy=dy/Math.max(0.001,len)*magQ;
+     let speed=player.riding?(S.upgrades&&S.upgrades.ebike?310:238):(player.run?152:90);
      if(!player.riding&&S.stamina<22)speed*=0.62;
      if(now<(player.slowUntil||0))speed*=0.5;
      for(const pd of puddles)if(Math.hypot(player.x-pd.x,player.y-pd.y)<pd.r){
@@ -1628,10 +1858,12 @@ function update(now){
      if(player.run||player.riding)for(const n of npcs)if(Math.hypot(player.x-n.x,player.y-n.y)<(player.riding?16:13)&&now>(n.bumpAt||0)){
        n.bumpAt=now+4000;n.bubble=player.riding?'哎哟！骑车看着点！':'哎哟！看着点！';n.bubbleUntil=now+1600;
        player.slowUntil=now+(player.riding?1000:600);applyFx({mood:player.riding?-3:-1});sfx.bad();break}
+     const ox=player.x,oy=player.y;
      tryMove(player,dx*speed*dt,dy*speed*dt);
      player.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
-     player.animT+=dt*(player.riding?9:(player.run?11:8));
-     player.frame=Math.floor(player.animT)%4;
+     // 按实际路程换帧（不是按时间）：速度/帧率变化时步幅恒定，不抖不滑
+     player.dist=(player.dist||0)+Math.hypot(player.x-ox,player.y-oy);
+     player.frame=Math.floor(player.dist/(player.riding?15:9))%4;
      if(!player.riding&&now-lastStepSfx>(player.run?230:330)){lastStepSfx=now;sfx.step()}
      if(player.run&&!player.riding)S.stamina=clamp(S.stamina-dt*1.1,0,100);
      S.x=player.x;S.y=player.y;S.dir=player.dir;
@@ -1643,7 +1875,7 @@ function update(now){
      if(left>0){const tip=Math.round(8+12*clamp(left/S.delivery.limitSec,0,1));pay+=tip;
        msg='准时送达「'+S.delivery.name+'」！赏金+小费 ¥'+pay}
      else{pay=Math.round(pay*0.6);msg='超时送达「'+S.delivery.name+'」，赏金打折到 ¥'+pay}
-     applyFx({money:pay,stamina:-8,mood:left>0?6:1});S.works++;
+     applyFx({money:pay,stamina:-8,mood:left>0?6:1});S.works++;bumpStat('work',1);firstPayBonus();
      toast(msg);sfx.coin();
      S.delivery=null;refreshHUD();save();
    }
@@ -1662,7 +1894,7 @@ function update(now){
    else if(player.parkedBike&&Math.hypot(player.x-player.parkedBike.x,player.y-player.parkedBike.y)<34)nearBike='parked';
    else{const dk=BIKE_DOCKS.find(d=>Math.hypot(player.x-d.x,player.y-d.y)<40);if(dk)nearBike=dk}
    const bb=$('btnBike');
-   if(document.body.classList.contains('touch')&&(nearBike||player.riding)){
+   if(document.body.classList.contains('touch')&&(nearBike||player.riding||(S.upgrades&&(S.upgrades.bike||S.upgrades.ebike)))){
      bb.style.display='block';bb.textContent=player.riding?'下车':'骑车';
    }else bb.style.display='none';
    const pr=$('prompt');
@@ -1691,9 +1923,8 @@ function update(now){
  if(mode==='minigame')mgUpdate(dt,now);
  updateFloaters(dt);updateExtras(dt,now);
  if(S&&S.delivery&&mode==='play'&&now-miniAt>900)refreshHUD();
- try{drawWorld(now)}catch(e){console.error(e)}
- if(now-miniAt>800){miniAt=now;drawMinimap()}
- requestAnimationFrame(update);
+ if(draw){try{drawWorld(now)}catch(e){console.error(e)}
+ if(now-miniAt>800){miniAt=now;drawMinimap()}}
 }
 function wander(e,dt,now,isAnimal){
  const raining=!isAnimal&&isRaining();
@@ -1719,7 +1950,7 @@ function wander(e,dt,now,isAnimal){
  if(collide(nx,ny)){e.wait=0.4;e.tx=e.x;e.ty=e.y;return}
  e.x=nx;e.y=ny;e.moving=true;
  e.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
- e.animT+=dt*(raining&&!e.umb?11:7);e.frame=Math.floor(e.animT)%(isAnimal?2:4);
+ e.dist=(e.dist||0)+sp*dt;e.frame=Math.floor(e.dist/(isAnimal?7:8.5))%(isAnimal?2:4);
 }
 /* ===== 飘字 / 环境生物 / 对话 ===== */
 const floaters=[];
@@ -1741,6 +1972,7 @@ function updateExtras(dt,now){
  // 蝴蝶：绕花飞行 / 停花慢扇 / 受惊飞走
  for(const bf of butterflies){
    const pd=Math.hypot(player.x-bf.x,player.y-bf.y);
+   if(pd<44&&!META.bf[bf.sp]){META.bf[bf.sp]=1;saveMeta();toast('🦋 图鉴收录：'+BF_NAMES[bf.sp]+'（'+Object.keys(META.bf).length+'/4）',3000);applyFx({mood:3})}
    if(bf.state==='rest'){
      bf.restT-=dt;bf.vx=0;bf.vy=0;
      if(bf.restT<=0||pd<30){bf.state='fly';bf.tx=bf.hx+(Math.random()-0.5)*150;bf.ty=bf.hy+(Math.random()-0.5)*100}
@@ -1827,7 +2059,7 @@ function talkTo(target){
  const e=target.e;
  if(target.type==='animal'){
    const now=performance.now();
-   if(now>(e.petAt||0)){e.petAt=now+45000;applyFx({mood:3});
+   if(now>(e.petAt||0)){e.petAt=now+45000;applyFx({mood:3});bumpStat('pet',1);
      e.bubble=e.kind==='cat'?'喵~':'汪！';e.bubbleUntil=now+1500;
      addFloater(e.x,e.y-26,'♥','#e86a8a');
      if(e.kind==='cat')sfx.meow();else sfx.bark();
@@ -1839,16 +2071,39 @@ function talkTo(target){
  const lines=target.type==='keeper'?(KEEPER_LINES[e.role]||TALK_LINES):TALK_LINES;
  const seed=[...(e.id||e.name)].reduce((a,c)=>a+c.charCodeAt(0),0);
  const line=lines[(S.day+seed)%lines.length];
+ const fav=favorOf(e.name);
+ const favLine=fav>=60?'（好感 '+hearts(fav)+' '+fav+'，他/她把你当自己人了）':'（好感 '+hearts(fav)+' '+fav+'，常聊天送小礼物能涨）';
  $('panelTitle').textContent=e.name;
- typewrite($('panelDesc'),line);
+ typewrite($('panelDesc'),(fav>=60?'「你来啦！有难处就跟我说，别客气。」':'')+line+favLine);
  const box=$('panelActions');box.innerHTML='';
+ const gift=document.createElement('button');gift.className='btn';
+ const giftKey=S.day+':'+e.name;
+ gift.innerHTML='送个小礼物 ¥10<small>好感 +12'+(S.giftDay[giftKey]?'（今天送过了）':'')+'</small>';
+ gift.disabled=!!S.giftDay[giftKey]||S.money<10;
+ gift.onclick=()=>{S.money-=10;S.giftDay[giftKey]=1;addFavor(e.name,12);applyFx({mood:3});
+   toast(e.name+' 收下礼物，笑得合不拢嘴，好感 '+favorOf(e.name));sfx.good();refreshHUD();save();talkTo(target)};
+ box.appendChild(gift);
+ if(fav>=60&&!S.helpUsed[e.name]){
+   const help=document.createElement('button');help.className='btn green';
+   help.innerHTML='求帮忙<small>好感够了，他/她愿意拉你一把（每人一次）</small>';
+   help.onclick=()=>{S.helpUsed[e.name]=1;closePanel();
+     const role=e.role||'';
+     if(role==='noodle'){applyFx({stamina:45,mood:10,health:5});toast('老板娘端来一大碗牛肉面：「不要钱，吃饱了才有力气！」')}
+     else if(role==='delivery'){applyFx({money:80,mood:6});toast('站长给你介绍了个包月活，预付 ¥80！')}
+     else if(role==='site'){applyFx({money:60,mood:5});toast('老李多结了 ¥60 奖金：「干活实在，该赏！」')}
+     else if(!S.hasUmbrella){S.hasUmbrella=true;applyFx({mood:8});toast(e.name+' 塞给你一把伞：「下雨别淋着！」')}
+     else{applyFx({money:40,mood:10});toast(e.name+' 硬塞给你 ¥40：「先拿着，周转开了再说」')}
+     sfx.coin();refreshHUD();save()};
+   box.appendChild(help);
+ }
  const btn=document.createElement('button');btn.className='btn green center';btn.textContent='聊完了';
  btn.onclick=()=>{closePanel()};
  box.appendChild(btn);
  $('panelScreen').style.display='flex';
  S.talked=S.talked||{};
  const key=S.day+':'+(e.id||e.name);
- if(!S.talked[key]){S.talked[key]=1;applyFx({mood:2});addFloater(player.x,player.y-40,'心情+2','#2e7d32')}
+ if(!S.talked[key]){S.talked[key]=1;applyFx({mood:2});addFavor(e.name,6);
+   addFloater(player.x,player.y-40,'心情+2 好感+6','#2e7d32');bumpStat('chat',1)}
  save();
 }
 
@@ -2087,7 +2342,16 @@ function mgFinishNoodle(){
 function mgFinish(pay,fx,min,msg){
  if(!MG||MG.phase==='done')return;
  MG.phase='done';MG.result=msg;
- applyFx(fx);advanceTime(min);S.works++;
+ const ev=dayEventOf(S.day);
+ if(fx&&fx.money>0){
+   let mult=1;
+   if(ev.id==='market'&&['stall','ring'].includes(MG.kind))mult=1.2;
+   if(ev.id==='hire'&&['brick','sort'].includes(MG.kind))mult=1.2;
+   if(ev.id==='fair'&&MG.kind==='stall')mult=1.15;
+   if(mult>1){const bonus=Math.round(fx.money*(mult-1));fx={...fx,money:fx.money+bonus};pay+=bonus;msg+='（今日「'+ev.t+'」加成 +¥'+bonus+'）'}
+   if(ev.id==='sunny'&&['fishing','basket'].includes(MG.kind)&&fx.mood)fx={...fx,mood:fx.mood*2};
+ }
+ applyFx(fx);advanceTime(min);S.works++;bumpStat('work',1);if(pay>0)firstPayBonus();
  $('mgDesc').textContent=msg;
  mgSetActions([{label:'收工',cls:'green',fn:mgClose}]);
  $('mgQuit').textContent='关闭';
@@ -2190,7 +2454,7 @@ function mgUpdate(dt,now){
          const roll=Math.random()*(0.55+MG.castQ*0.6);
          const fish=roll>1.02?['稀有金鱼',90]:roll>0.72?['大鲤鱼',45]:roll>0.18?['小鲫鱼',18]:['破鞋',0];
          MG.caught.push(fish[0]);MG.earned+=fish[1];
-         S.fishDex[fish[0]]=(S.fishDex[fish[0]]||0)+1;
+         S.fishDex[fish[0]]=(S.fishDex[fish[0]]||0)+1;if(fish[1]){META.fish[fish[0]]=(META.fish[fish[0]]||0)+1;saveMeta();bumpStat('fish',1)}
          MG.flashText=fish[1]?'钓到'+fish[0]+'！卖 ¥'+fish[1]:'钓到一只破鞋…';MG.flash=1.4;
          if(fish[1])sfx.coin();else sfx.miss();
          MG.casts++;
@@ -2515,7 +2779,9 @@ window.__test={SPRITES,ANIMAL_SPRITES,TILES,BUILDINGS,EVENTS,ENDINGS,endingFor,c
  setFreeze:v=>{window.__freeze=v},getMode:()=>mode,ACTIONS,openPanel,interact,near:()=>({b:nearBuilding&&nearBuilding.id,t:nearTarget&&nearTarget.type}),
  setRain:on=>{const now=performance.now();if(on){rainStart=now-2000;rainUntil=now+120000}else{rainUntil=0;rainStart=0}},
  rainEnv:()=>rainEnv(),toggleBike,butterflies:()=>butterflies,BIKE_DOCKS,
- setTime:min=>{S.min=min;refreshHUD()},setEventAt:v=>{eventAt=v},cam:()=>[camX,camY]};
+ setTime:min=>{S.min=min;refreshHUD()},setEventAt:v=>{eventAt=v},cam:()=>[camX,camY],
+ genGoals,bumpStat,openShop,openGoals,openDex,buyUpgrade,UPGRADES,meta:()=>META,checkAch,dayEventOf,
+ setJoy:(x,y)=>{joyVec={x,y}},joy:()=>joyVec};
 </script>
 </body>
 </html>
