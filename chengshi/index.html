@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>城市生存一周 · 像素小镇</title>
+<title>小镇生存一周 · 揣200块活过7天</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#1d2b1a;font-family:"Courier New",ui-monospace,monospace;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -115,7 +115,7 @@ body:not(.playing) #hud,body:not(.playing) #cal,body:not(.playing) .topbtns,body
 </head>
 <body>
 <div id="wrap">
-<div id="boot" style="position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#79b84a;color:#4a2f16;font-weight:bold;font-size:18px;text-align:center;padding:20px">像素小镇加载中…</div>
+<div id="boot" style="position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#79b84a;color:#4a2f16;font-weight:bold;font-size:18px;text-align:center;padding:20px">《小镇生存一周》加载中…</div>
 <noscript><div style="position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#f7e3b0;color:#4a2f16;font-weight:bold;padding:20px;text-align:center">这个游戏需要开启 JavaScript 才能玩，请用浏览器打开。</div></noscript>
 <canvas id="game"></canvas>
 <div id="hud" class="panel">
@@ -145,10 +145,10 @@ body:not(.playing) #hud,body:not(.playing) #cal,body:not(.playing) .topbtns,body
 <div class="overlay" id="startScreen" style="display:flex">
  <div id="startCard">
   <span class="badge">揣 ¥200 · 活过 7 天</span>
-  <h1>城市生存一周</h1>
-  <p class="tag">背着包进城打工，7 天后你混成什么样？</p>
+  <h1>小镇生存一周</h1>
+  <p class="tag">背着包进小镇打工，7 天后你混成什么样？</p>
   <div class="steps">
-   <div class="step"><span class="ic">¥</span>白天赚钱<small>送外卖 · 搬砖 · 摆摊 · 端面</small></div>
+   <div class="step"><span class="ic">¥</span>白天赚钱<small>送外卖 · 搬砖 · 摆摊 · 钓鱼</small></div>
    <div class="step"><span class="ic">🍜</span>吃饭睡觉<small>面馆 · 旅舍 · 车站长椅</small></div>
    <div class="step"><span class="ic">★</span>活过 7 天<small>5 种结局等你解锁</small></div>
   </div>
@@ -409,7 +409,7 @@ const BUILDINGS=[
  {id:'store',name:'便利店',x:44,y:13,w:8,h:5,roof:'#e8a13a',roofD:'#c07f24',wall:'#fdf3d8',sign:'便利店',desc:'24 小时亮着灯，是深夜小镇的灯塔。'},
  {id:'netbar',name:'网吧',x:56,y:13,w:9,h:5,roof:'#33415e',roofD:'#26324a',wall:'#c8d2e0',sign:'网吧',desc:'键盘声噼里啪啦。包夜便宜，就是睡不踏实。'},
  {id:'site',name:'工地',x:4,y:31,w:13,h:7,roof:'#8a8a8a',roofD:'#6b6b6b',wall:'#d8d2c4',sign:'工地',desc:'塔吊转着圈，包工头在招手：搬砖的，来！',site:true},
- {id:'park',name:'街心公园',x:50,y:30,w:6,h:4,roof:'#4c9a5b',roofD:'#387544',wall:'#e6e0c8',sign:'公园',desc:'池塘边柳树下，长椅晒得暖烘烘的。',park:true},
+ {id:'park',name:'街心公园',x:50,y:30,w:6,h:4,roof:'#4c9a5b',roofD:'#387544',wall:'#e6e0c8',sign:'公园',desc:'池塘边柳树下立着「钓鱼点」木牌，点互动就能抛竿钓鱼。长椅晒得暖烘烘的，还能投篮。',park:true},
  {id:'house1',name:'老屋',x:21,y:31,w:7,h:5,roof:'#9c4a3a',roofD:'#7a382b',wall:'#eeddbe',sign:'',house:true},
  {id:'house2',name:'小楼',x:29,y:38,w:7,h:5,roof:'#5b7a9a',roofD:'#456078',wall:'#e2e8ee',sign:'',house:true},
  {id:'house3',name:'民居',x:21,y:39,w:6,h:5,roof:'#7a6a4a',roofD:'#5d5038',wall:'#f0e4c8',sign:'',house:true},
@@ -417,8 +417,8 @@ const BUILDINGS=[
  {id:'school',name:'镇中学',x:78,y:6,w:11,h:6,roof:'#3e6b8a',roofD:'#2d526b',wall:'#e8eef2',sign:'镇中学',desc:'操场上全是跑圈的学生。校门口能发传单，食堂也能蹭饭。'},
  {id:'hospital',name:'镇医院',x:78,y:16,w:10,h:6,roof:'#d94f4f',roofD:'#b53a3a',wall:'#f6f2ea',sign:'镇医院',desc:'比诊所正规，贵一点，但治得彻底。夜里急诊也开着。'},
  {id:'nightmarket',name:'夜市街',x:78,y:52,w:11,h:6,roof:'#7a3a6b',roofD:'#5d2c52',wall:'#f2dfc0',sign:'夜市街',desc:'串灯一亮，人就来了。晚上摆摊卖小吃，生意比白天还好。'},
- {id:'farm',name:'城郊农田',x:8,y:54,w:11,h:6,roof:'#6b8a3a',roofD:'#526b2c',wall:'#eeddbe',sign:'农家小院',desc:'菜地一望无际。帮大爷摘菜浇水，工钱不高，管一顿农家饭。'},
- {id:'riverpark',name:'河边公园',x:97,y:40,w:6,h:4,roof:'#4c9a5b',roofD:'#387544',wall:'#e6e0c8',sign:'河边公园',desc:'过了木桥就是河边。钓鱼、吹风、看鸭子，城里难得的清净。',park:true},
+ {id:'farm',name:'镇郊农田',x:8,y:54,w:11,h:6,roof:'#6b8a3a',roofD:'#526b2c',wall:'#eeddbe',sign:'农家小院',desc:'菜地一望无际。帮大爷摘菜浇水，工钱不高，管一顿农家饭。'},
+ {id:'riverpark',name:'河边公园',x:97,y:40,w:6,h:4,roof:'#4c9a5b',roofD:'#387544',wall:'#e6e0c8',sign:'河边公园',desc:'过了木桥就是河边，水边立着「钓鱼点」木牌，点互动就能抛竿。钓鱼、吹风、看鸭子，镇上难得的清净。',park:true},
  {id:'house4',name:'东区小楼',x:78,y:38,w:8,h:5,roof:'#8a5a7a',roofD:'#6b4460',wall:'#efe4ee',sign:'',house:true},
  {id:'house5',name:'居民楼',x:58,y:64,w:8,h:5,roof:'#5b7a9a',roofD:'#456078',wall:'#e2e8ee',sign:'',house:true},
  {id:'house6',name:'居民楼',x:70,y:64,w:8,h:5,roof:'#9c6a4a',roofD:'#7a5238',wall:'#f0e4c8',sign:'',house:true},
@@ -427,18 +427,28 @@ const BUILDINGS=[
  {id:'carwash',name:'洗车行',x:106,y:16,w:9,h:5,roof:'#3e9cb1',roofD:'#2d7a8a',wall:'#dceef2',sign:'洗车行',desc:'水枪滋滋响。擦车按干净程度结钱，手快点！'},
  {id:'mall',name:'商业街商场',x:118,y:6,w:9,h:6,roof:'#8a4a9a',roofD:'#6b3878',wall:'#f0e6f2',sign:'商场',desc:'商业街最热闹的地方。门口发传单、逛街买东西都行。'},
  {id:'snack',name:'小吃城',x:118,y:16,w:9,h:5,roof:'#d94f6a',roofD:'#b53a52',wall:'#fdeee2',sign:'小吃城',desc:'麻辣烫、烤串、奶茶……香味飘出半条街。'},
- {id:'camp',name:'湖边营地',x:106,y:64,w:8,h:4,roof:'#4c9a5b',roofD:'#387544',wall:'#e6e0c8',sign:'湖边营地',desc:'帐篷、篝火、湖光。钓鱼、套圈、发呆，城里难得的慢生活。',park:true},
- {id:'village',name:'新村小卖部',x:20,y:80,w:8,h:5,roof:'#c98a3a',roofD:'#a36e2c',wall:'#f7ecd2',sign:'小卖部',desc:'城南新村的小卖部，啥都有，还能赊账……开玩笑的。'},
+ {id:'camp',name:'湖边营地',x:106,y:64,w:8,h:4,roof:'#4c9a5b',roofD:'#387544',wall:'#e6e0c8',sign:'湖边营地',desc:'帐篷、篝火、湖光。湖边立着「钓鱼点」木牌，点互动就能抛竿。钓鱼、套圈、发呆，镇上难得的慢生活。',park:true},
+ {id:'village',name:'新村小卖部',x:20,y:80,w:8,h:5,roof:'#c98a3a',roofD:'#a36e2c',wall:'#f7ecd2',sign:'小卖部',desc:'镇南新村的小卖部，啥都有，还能赊账……开玩笑的。'},
  {id:'house8',name:'新村小楼',x:34,y:80,w:7,h:5,roof:'#7a9a5b',roofD:'#5f7a45',wall:'#eef2e2',sign:'',house:true},
  {id:'house9',name:'新村小楼',x:46,y:80,w:7,h:5,roof:'#9a7a5b',roofD:'#7a5f45',wall:'#f2e8da',sign:'',house:true},
  {id:'house10',name:'湖边别墅',x:120,y:64,w:7,h:5,roof:'#4a6b9a',roofD:'#38527a',wall:'#e6edf5',sign:'',house:true}
 ];
 for(const b of BUILDINGS){b.doorX=(b.x+b.w/2)*T;b.doorY=(b.y+b.h)*T+6}
+/* 钓鱼点：水边木牌+浮漂标记，走近点互动直接钓鱼（wx,wy=水面浮漂偏移） */
+const FISH_SPOTS=[
+ {id:'pondW',name:'街心公园池塘',x:52.3*T,y:38.5*T,wx:30,wy:0},
+ {id:'pondS',name:'街心公园池塘',x:58.5*T,y:44.6*T,wx:0,wy:-26},
+ {id:'riverW',name:'河边',x:88.2*T,y:40.5*T,wx:42,wy:0},
+ {id:'riverE',name:'河边公园',x:96.4*T,y:46.5*T,wx:-26,wy:0},
+ {id:'lakeN',name:'湖边营地',x:111*T,y:75.2*T,wx:0,wy:26},
+ {id:'lakeW',name:'湖边',x:104.2*T,y:81.5*T,wx:42,wy:0}
+];
 const colliders=[];
 for(const b of BUILDINGS){if(b.park)continue;colliders.push({x:b.x*T+4,y:b.y*T+b.h*T*0.35,w:b.w*T-8,h:b.h*T*0.65})}
 const trees=[],lamps=[],decor=[],puddles=[],keepers=[];
 function blockedTile(x,y){
  if(x<1||y<1||x>=MW-1||y>=MH-1)return true;
+ for(const f of FISH_SPOTS)if(Math.hypot(x*T+8-f.x,y*T+8-f.y)<58)return true; // 钓鱼点周围不长树，免得挡路挡牌
  const g=ground[y*MW+x];if(g===4)return true;
  for(const b of BUILDINGS){if(x>=b.x-0&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)return true}
  return false;
@@ -801,7 +811,8 @@ const ACTIONS={
        {t:'买一兜新鲜菜',d:'¥15，健康+8 心情+4',cost:15,fx:{health:8,mood:4},min:20}],
  riverpark:[{t:'河边钓鱼（小游戏）',d:'抛竿等咬钩，提竿收线，钓到金鱼能卖 ¥90',mg:'fishing'},
             {t:'河边长椅发呆',d:'40 分钟，心情+12 健康+2',fx:{mood:12,health:2},min:40,pose:'sit'}],
- park:[{t:'投篮挑战（小游戏）',d:'时机条进绿区投篮，10 投，进 7 个有奖金',mg:'basket'},
+ park:[{t:'池塘边钓鱼（小游戏）',d:'就在池塘边的钓鱼点抛竿，等咬钩提竿收线，钓到金鱼能卖 ¥90',mg:'fishing'},
+       {t:'投篮挑战（小游戏）',d:'时机条进绿区投篮，10 投，进 7 个有奖金',mg:'basket'},
        {t:'长椅上眯一觉',d:'1 小时，体力+16 心情+4（夜里不安全）',fx:{stamina:16,mood:4},min:60,work:'打盹中…',pose:'nap'},
        {t:'绕池塘散步',d:'40 分钟，心情+10 健康+3 体力-4',fx:{mood:10,health:3,stamina:-4},min:40}],
  express:[{t:'快递分拣（小游戏）',d:'包裹按颜色分到对应筐，45 秒计件，约 ¥50~90',mg:'sort'},
@@ -840,10 +851,10 @@ const EVENTS=[
  {t:'广场舞',x:'傍晚广场上阿姨们跳得正欢，领队冲你招手：一起啊！',a:['加入队伍','跳出一身汗，心情+14 体力-8',{mood:14,stamina:-8}],b:['坐边上看','岁月静好，心情+6',{mood:6}]}
 ];
 const ENDINGS={
- light:{t:'城市之光',x:'7 天后，你不但站稳了，还攒下了一笔钱。小镇的灯火里，有一盏是为你亮的。'},
+ light:{t:'小镇之光',x:'7 天后，你不但站稳了，还攒下了一笔钱。小镇的灯火里，有一盏是为你亮的。'},
  steady:{t:'站稳脚跟',x:'一周熬过来了，兜里有了积蓄，脸上有了笑。日子，开始有盼头了。'},
  wander:{t:'街头浪人',x:'钱没攒下多少，但你把小镇的每条街都走熟了。流浪也是一种活法。'},
- runaway:{t:'连夜跑路',x:'钱包比脸还干净。你背起包，赶上了最后一班回家的车。城市，下次再战。'},
+ runaway:{t:'连夜跑路',x:'钱包比脸还干净。你背起包，赶上了最后一班回家的车。小镇，下次再战。'},
  hospital:{t:'医院常客',x:'身体先扛不住了。护士说：年轻人，钱慢慢赚，命只有一条。'}
 };
 function endingFor(s){
@@ -1025,7 +1036,7 @@ let hudSig='';
 function refreshHUD(){
  if(!S)return;
  const sig=[Math.round(S.money),Math.round(S.stamina),Math.round(S.mood),Math.round(S.health),S.day,Math.floor(S.min),
-   S.delivery?Math.ceil((S.delivery.deadline-performance.now())/1000):-1,S.goals?S.goals.map(g=>g.done?1:0).join('')+Math.floor(S.dayStats.earn):'',S.endless?S.week:0].join('|');
+   S.delivery?Math.ceil((S.delivery.deadline-performance.now())/1000):-1,S.goals?S.goals.map(g=>g.done?1:0).join('')+Math.floor(S.dayStats.earn)+(fishGoalActive()?Math.floor(player.x/48)+','+Math.floor(player.y/48):'')+(S.goals.some(g=>!g.done&&g.k==='earn')?'e':''):'',S.endless?S.week:0].join('|');
  if(sig===hudSig)return;hudSig=sig;
  $('money').textContent='¥'+Math.round(S.money);
  for(const[k,cap]of[['stamina','Stamina'],['mood','Mood'],['health','Health']]){
@@ -1191,7 +1202,7 @@ function finishGame(){
  const key=endingFor(S),e=ENDINGS[key];
  META.endings[key]=(META.endings[key]||0)+1;META.runs++;saveMeta();checkAch();
  $('btnEndless').style.display=(S.health>0&&S.mood>0)?'block':'none';
- $('endTitle').textContent=e.t;$('endText').textContent=e.x;
+ $('endTitle').textContent=e.t;$('endText').textContent='《小镇生存一周》· 揣 ¥200 活过 7 天。'+e.x;
  $('endSummary').innerHTML=
   '<div class="sumrow"><span>坚持天数</span><b>'+Math.min(S.day,7)+' 天</b></div>'+
   '<div class="sumrow"><span>最终家当</span><b>¥'+Math.round(S.money)+'</b></div>'+
@@ -1304,11 +1315,23 @@ function bumpStat(k,n){
  }
  checkAch();refreshHUD();save();
 }
+function goalHint(g){
+ if(g.k==='fish'){const{spot,dist}=nearestFishSpot();
+   const dx=spot.x-player.x,dy=spot.y-player.y;
+   const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'往东 →':'← 往西'):(dy>0?'往南 ↓':'往北 ↑');
+   return '（'+dir+spot.name+'钓鱼点·'+Math.max(1,Math.round(dist/T))+'格·地图蓝点）'}
+ if(g.k==='earn')return '（去外卖站/工地，点互动接活）';
+ if(g.k==='hot')return '（去面馆/包子铺吃点热的）';
+ if(g.k==='chat')return '（走近路人点互动聊天）';
+ if(g.k==='work')return '（接外卖/搬砖/摆摊都算）';
+ if(g.k==='pet')return '（广场附近有小橘猫）';
+ return '';
+}
 function goalText(){
  if(!S||!S.goals)return'';
  const g=S.goals.find(x=>!x.done);
  if(!g)return'今日目标全完成 ✅ 明天见';
- return '今日目标 '+S.goals.filter(x=>x.done).length+'/3：'+g.t+'（'+Math.min(Math.floor(S.dayStats[g.k]||0),g.target)+'/'+g.target+'）';
+ return '今日目标 '+S.goals.filter(x=>x.done).length+'/3：'+g.t+'（'+Math.min(Math.floor(S.dayStats[g.k]||0),g.target)+'/'+g.target+'）'+goalHint(g);
 }
 const UPGRADES=[
  {id:'bike',t:'自己的自行车',price:350,d:'不用扫码，点骑车/F 随时上车，跑图自由'},
@@ -1347,7 +1370,7 @@ function openGoals(){
  const box=$('panelActions');box.innerHTML='';
  for(const g of S.goals){
    const btn=document.createElement('button');btn.className='btn'+(g.done?' green':'');
-   btn.innerHTML=(g.done?'✅ ':'⬜ ')+g.t+'（'+Math.min(Math.floor(S.dayStats[g.k]||0),g.target)+'/'+g.target+'）<small>'+g.rd+'</small>';
+   btn.innerHTML=(g.done?'✅ ':'⬜ ')+g.t+'（'+Math.min(Math.floor(S.dayStats[g.k]||0),g.target)+'/'+g.target+'）<small>'+g.rd+(g.k==='fish'?' · 去街心公园池塘/河边/湖边的「钓鱼点」木牌，点互动直接钓鱼（小地图蓝点）':'')+'</small>';
    btn.disabled=true;box.appendChild(btn);
  }
  const shop=document.createElement('button');shop.className='btn center';shop.textContent='去升级商店看看奔头';
@@ -1602,6 +1625,7 @@ function drawWorld(now){
    draws.push({y:t.y,q:seq++,f:()=>{ctx.save();ctx.translate(-camX,-camY);drawTree(ctx,t,now);ctx.restore()}});
  for(const d of decor){if(d.x<camX-80||d.x>camX+viewW+80||d.y<camY-90||d.y>camY+viewH+50)continue;
    draws.push({y:d.y+4,q:seq++,f:()=>{ctx.save();ctx.translate(-camX,-camY);drawDecor(ctx,d,dark,now);ctx.restore()}})}
+ for(const f of FISH_SPOTS)draws.push({y:f.y+6,q:seq++,f:()=>drawFishSpot(f,now)});
  for(const dk of BIKE_DOCKS)draws.push({y:dk.y+4,q:seq++,f:()=>{
    const x=Math.round(dk.x-camX),y=Math.round(dk.y-camY);
    R(ctx,x-24,y+3,48,3,'#8f8776');
@@ -1668,6 +1692,7 @@ function drawWorld(now){
      const tw=0.35+0.65*Math.abs(Math.sin(now/700+i*1.3));
      ctx.fillStyle='rgba(220,255,150,'+(fa*tw).toFixed(3)+')';ctx.fillRect(Math.round(bx),Math.round(by),2,2)}}
  drawExtras(now,dark);
+ drawFishGuide(now);
  // 雨（淡入淡出，雨滴整数坐标 + 地面溅水花/涟漪）
  if(rEnv>0.02){
    ctx.fillStyle='rgba(168,212,232,'+(0.7*rEnv).toFixed(3)+')';
@@ -1685,6 +1710,55 @@ function drawWorld(now){
    }
    ctx.fillStyle='rgba(16,32,64,'+(0.16*rEnv).toFixed(3)+')';ctx.fillRect(0,0,viewW,viewH);
  }
+}
+function drawFishSpot(f,now){
+ const x=Math.round(f.x-camX),y=Math.round(f.y-camY);
+ if(x<-70||x>viewW+70||y<-80||y>viewH+60)return;
+ // 水面浮漂 + 波纹
+ const bx=x+f.wx,by=y+f.wy+Math.round(Math.sin(now/420+f.x)*1.6);
+ ctx.strokeStyle='rgba(220,245,255,0.85)';ctx.lineWidth=1;
+ for(let i=0;i<2;i++){const rp=((now/1100+i*0.5+f.x*0.01)%1);
+   ctx.beginPath();ctx.ellipse(bx,by+3,3+rp*13,1.5+rp*5,0,0,7);ctx.stroke()}
+ R(ctx,bx-2,by-7,4,8,'#e84a3a');R(ctx,bx-2,by-7,4,3,'#ffffff');R(ctx,bx-1,by-10,2,3,'#54340f');
+ // 脚下光圈（走近时更亮，提示可互动）
+ const near=nearFish===f&&mode==='play';
+ ctx.strokeStyle=near?'rgba(255,220,90,0.95)':'rgba(255,243,207,0.45)';ctx.lineWidth=near?2:1;
+ ctx.beginPath();ctx.ellipse(x,y+2,near?17+Math.sin(now/200)*2:14,6,0,0,7);ctx.stroke();
+ // 木牌「钓鱼点」
+ R(ctx,x-2,y-16,4,17,'#6b4423');R(ctx,x-2,y-16,1,17,'#8a5f36');
+ R(ctx,x-24,y-34,48,19,'#3a2415');
+ R(ctx,x-22,y-32,44,15,'#8a5f36');R(ctx,x-22,y-32,44,3,'#a8763e');
+ R(ctx,x-20,y-30,2,2,'#d9c98a');R(ctx,x+18,y-30,2,2,'#d9c98a');
+ ctx.font='bold 11px "Courier New",monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='#fff3cf';ctx.fillText('钓鱼点',x,y-24);
+ if(near){const bob=Math.round(Math.sin(now/180)*2);
+   ctx.font='bold 13px "Courier New",monospace';
+   ctx.lineWidth=3;ctx.strokeStyle='rgba(58,36,21,0.9)';
+   ctx.strokeText('▼ 点钓鱼',x,y-46+bob);ctx.fillStyle='#ffe9a8';ctx.fillText('▼ 点钓鱼',x,y-46+bob)}
+}
+function nearestFishSpot(){
+ let best=null,bd=1e18;
+ for(const f of FISH_SPOTS){const d=Math.hypot(player.x-f.x,player.y-f.y);if(d<bd){bd=d;best=f}}
+ return{spot:best,dist:bd};
+}
+function fishGoalActive(){return !!(S&&S.goals&&S.goals.some(g=>g.k==='fish'&&!g.done))}
+function drawFishGuide(now){
+ if(mode!=='play'||!fishGoalActive()||nearFish)return;
+ const{spot,dist}=nearestFishSpot();if(!spot)return;
+ const sx=spot.x-camX,sy=spot.y-camY;
+ if(sx>30&&sx<viewW-30&&sy>40&&sy<viewH-30)return; // 已在画面内，木牌本身够显眼
+ ctx.font='bold 10px "Courier New",monospace';
+ const label='🎣钓鱼点 '+Math.round(dist/T)+'格';
+ const lw=Math.round(ctx.measureText(label).width)+10;
+ const gx=clamp(sx,lw/2+4,viewW-lw/2-4),gy=clamp(sy,44,viewH-40);
+ const ang=Math.atan2(sy-gy,sx-gx),bob=Math.round(Math.sin(now/200)*2);
+ ctx.save();ctx.translate(Math.round(gx),Math.round(gy)+bob);ctx.rotate(ang);
+ ctx.fillStyle='#f2c14e';ctx.strokeStyle='#54340f';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-7,-8);ctx.lineTo(-3,0);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.restore();
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ R(ctx,gx-lw/2,gy+12,lw,14,'rgba(58,36,21,0.85)');
+ ctx.fillStyle='#ffe9a8';ctx.fillText(label,Math.round(gx),gy+19+bob);
 }
 function shadow(x,y,w){
  ctx.fillStyle='rgba(30,50,20,0.32)';
@@ -1737,6 +1811,9 @@ function drawMinimap(){
  }
  g.drawImage(minimapBase,0,0);
  const sx=c.width/MW,sy=c.height/MH;
+ for(const f of FISH_SPOTS){const fx=f.x/T*sx,fy=f.y/T*sy;
+   g.fillStyle='#ffffff';g.fillRect(fx-3,fy-3,7,7);
+   g.fillStyle=fishGoalActive()?'#f2c14e':'#1e9bd8';g.fillRect(fx-2,fy-2,5,5)}
  if(S&&S.delivery){g.fillStyle='#f2c14e';g.fillRect(S.delivery.x/T*sx-2,S.delivery.y/T*sy-2,5,5)}
  g.fillStyle='#c73e2e';g.fillRect(player.x/T*sx-2,player.y/T*sy-2,5,5);
  g.fillStyle='#ffffff';g.fillRect(player.x/T*sx-1,player.y/T*sy-1,3,3);
@@ -1754,7 +1831,7 @@ addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='m')toggleMute();
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let nearTarget=null,nearBike=null;
+let nearTarget=null,nearBike=null,nearFish=null;
 function toggleBike(){
  if(mode!=='play')return;audio();
  if(player.riding){
@@ -1779,10 +1856,10 @@ function toggleBike(){
 function interact(){
  if(mode!=='play')return;
  if(player.riding){toggleBike();return}
- if(nearBike&&!nearBuilding&&!nearTarget){toggleBike();return}
- if(nearBuilding&&ACTIONS[nearBuilding.id]&&!nearTarget){openPanel(nearBuilding);return}
+ if(nearBuilding&&ACTIONS[nearBuilding.id]){openPanel(nearBuilding);return} // 建筑门口优先
+ if(nearFish){audio();startMinigame('fishing');return} // 钓鱼点优先于 NPC/动物/单车
+ if(nearBike&&!nearTarget){toggleBike();return}
  if(nearTarget){talkTo(nearTarget);return}
- if(nearBuilding&&ACTIONS[nearBuilding.id])openPanel(nearBuilding);
 }
 function togglePause(force){
  if(mode==='play'||force===true){if(mode==='play'){mode='pause';$('pauseScreen').style.display='flex'}}
@@ -1812,7 +1889,7 @@ $('btnMute').onclick=toggleMute;
 $('btnMusic').onclick=toggleMusic;
 $('btnCopy').onclick=()=>{
  const key=endingFor(S),e=ENDINGS[key];
- const txt='🏆《城市生存一周》结局「'+e.t+'」！揣200块活了'+S.day+'天，家当¥'+Math.round(S.money)+'，成就'+Object.keys(META.ach).length+'/'+ACHS.length+'，结局图鉴'+Object.keys(META.endings).length+'/5。你能混成啥样？#抖音小站 #AI做游戏 #城市生存';
+ const txt='🏆《小镇生存一周》结局「'+e.t+'」！揣200块活了'+S.day+'天，家当¥'+Math.round(S.money)+'，成就'+Object.keys(META.ach).length+'/'+ACHS.length+'，结局图鉴'+Object.keys(META.endings).length+'/5。你能混成啥样？#抖音小站 #AI做游戏 #小镇生存一周';
  if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('分享文案已复制'));
  else toast(txt,5000);
 };
@@ -1904,6 +1981,10 @@ function tickUpdate(dt,now,draw){
    for(const k of keepers){const d=Math.hypot(player.x-k.x,player.y-k.y);if(d<bestT){bestT=d;nearTarget={type:'keeper',e:k}}}
    for(const a of animals){const d=Math.hypot(player.x-a.x,player.y-a.y);if(d<bestT){bestT=d;nearTarget={type:'animal',e:a}}}
    if(nearBuilding&&best<=bestT+16)nearTarget=null; // 门口优先，不被店员聊天抢走
+   nearFish=null;let bestF=64; // 钓鱼半径放宽到 64px，水边走近就能钓
+   for(const f of FISH_SPOTS){const d=Math.hypot(player.x-f.x,player.y-f.y);
+     if(d<bestF){bestF=d;nearFish=f}}
+   if(nearFish&&!nearBuilding)nearTarget=null; // 钓鱼点不被路人/小动物抢走互动
    nearBike=null;
    if(player.riding)nearBike='riding';
    else if(player.parkedBike&&Math.hypot(player.x-player.parkedBike.x,player.y-player.parkedBike.y)<34)nearBike='parked';
@@ -1914,9 +1995,11 @@ function tickUpdate(dt,now,draw){
    }else bb.style.display='none';
    const pr=$('prompt');
    const touchUI=document.body.classList.contains('touch');
+   $('btnInteract').textContent=(nearFish&&!nearBuilding&&!player.riding)?'🎣钓鱼':'互动';
    if(player.riding){pr.textContent=touchUI?'点「下车」停车':'按 F 下车';pr.style.display='block'}
-   else if(nearTarget){pr.textContent=(touchUI?'点互动：':'按 E ')+(nearTarget.type==='animal'?'摸摸'+(nearTarget.e.kind==='cat'?'小橘猫':'小狗'):'和'+nearTarget.e.name+'聊天');pr.style.display='block'}
    else if(nearBuilding){pr.textContent=(touchUI?'点互动：进入 ':'按 E 进入 ')+nearBuilding.name;pr.style.display='block'}
+   else if(nearFish){pr.textContent=(touchUI?'点「🎣钓鱼」：':'按 E 🎣钓鱼：')+nearFish.name+'钓鱼点';pr.style.display='block'}
+   else if(nearTarget){pr.textContent=(touchUI?'点互动：':'按 E ')+(nearTarget.type==='animal'?'摸摸'+(nearTarget.e.kind==='cat'?'小橘猫':'小狗'):'和'+nearTarget.e.name+'聊天');pr.style.display='block'}
    else if(nearBike){pr.textContent=(touchUI?'点「骑车」':'按 F ')+(nearBike==='parked'?'骑上你的车':'扫码骑共享单车 ¥2');pr.style.display='block'}
    else pr.style.display='none';
    if(now>eventAt){eventAt=now+50000+Math.random()*40000;maybeEvent()}
@@ -2050,7 +2133,7 @@ const TALK_LINES=[
  '面馆端面手要稳，托盘歪了就往反方向扶，汤洒了扣钱。',
  '下雨天路上水坑多，踩中了跑不快，送餐绕着点。',
  '夜里广场边有夜市，串灯亮起来可热闹了。',
- '池塘里有两只鸭子，天天绕圈，摸鱼……啊不，摸鸭子不要钱。',
+ '街心公园池塘边有钓鱼点木牌，走近点互动就能钓鱼，钓到金鱼卖 90！',
  '旅舍阿姨人好，住一晚才 38，热水管够。',
  '跑步撞到人要道歉的，心情会变差，慢点慢点。',
  '橘猫在广场附近晃悠，摸摸它，心情能好一整天。',
@@ -2178,7 +2261,7 @@ function startMinigame(kind){
 function mgBegin(){
  if(!MG||MG.phase!=='ready')return;
  MG.phase='play';MG.t=0;sfx.click();
- if(MG.kind==='brick')Object.assign(MG,{bricks:0,combo:0,best:0,misses:0,score:0,pos:0,dir:1,zone:0.5,fly:0,limit:45});
+ if(MG.kind==='brick')Object.assign(MG,{bricks:0,combo:0,best:0,misses:0,score:0,pos:0,dir:1,zone:0.5,fly:0,limit:60});
  if(MG.kind==='stall'){S.money-=20;refreshHUD();
    Object.assign(MG,{served:0,lost:0,combo:0,earned:0,limit:40,wait:0});
    mgNextCustomer();}
@@ -2286,7 +2369,7 @@ function mgFishPrimary(){
    MG.biteAt=MG.t+1.4+Math.random()*2.6;MG.flashText=MG.castQ>0.75?'抛得远！等鱼咬钩…':'浮漂落水，等一等…';MG.flash=1.1;
    sfx.plip();mgActionsForPlay();
  }else if(MG.sub==='wait'){
-   if(MG.t>=MG.biteAt&&MG.t<=MG.biteAt+0.75){
+   if(MG.t>=MG.biteAt&&MG.t<=MG.biteAt+0.95){
      MG.sub='reel';MG.tension=0.5;MG.prog=0;MG.flashText='咬钩了！按住收线！';MG.flash=1;sfx.hit(true);
    }else{
      MG.flashText='提早了，鱼吓跑了…';MG.flash=1;sfx.miss();MG.casts++;
@@ -2430,7 +2513,7 @@ function mgUpdate(dt,now){
  MG.t+=dt;if(MG.flash>0)MG.flash-=dt;if(MG.shake>0)MG.shake-=dt;
  if(MG.phase==='play'){
    if(MG.kind==='brick'){
-     const speed=0.72+MG.bricks*0.10;
+     const speed=0.62+MG.bricks*0.08;
      MG.pos+=MG.dir*speed*dt;
      if(MG.pos>1){MG.pos=1;MG.dir=-1}if(MG.pos<0){MG.pos=0;MG.dir=1}
      if(MG.fly>0)MG.fly=Math.max(0,MG.fly-dt*2.4);
@@ -2456,14 +2539,14 @@ function mgUpdate(dt,now){
      if(MG.sub==='cast'){
        MG.pos+=MG.dir*1.15*dt;if(MG.pos>1){MG.pos=1;MG.dir=-1}if(MG.pos<0){MG.pos=0;MG.dir=1}
      }else if(MG.sub==='wait'){
-       if(MG.t>MG.biteAt+0.75){MG.flashText='鱼跑了…';MG.flash=1;sfx.miss();MG.casts++;
+       if(MG.t>MG.biteAt+0.95){MG.flashText='鱼跑了…';MG.flash=1;sfx.miss();MG.casts++;
          if(MG.casts>=3){mgFinishFishing()}else{MG.sub='cast';MG.pos=0;mgActionsForPlay()}}
      }else if(MG.sub==='reel'){
        const holding=(MG.hold===1)||keys[' ']||keys['enter'];
        MG.fishPull=Math.sin(MG.t*2.3)*0.5+Math.sin(MG.t*5.1)*0.28;
        MG.tension+=(MG.fishPull*0.55+(holding?0.85:-0.55))*dt;
        MG.tension=clamp(MG.tension,0,1.15);
-       if(MG.tension>0.32&&MG.tension<0.78)MG.prog+=dt/3.2;
+       if(MG.tension>0.28&&MG.tension<0.82)MG.prog+=dt/2.6;
        else if(MG.tension>=1.05){MG.flashText='线断了！';MG.flash=1.1;MG.shake=0.3;sfx.miss();
          MG.casts++;if(MG.casts>=3){mgFinishFishing()}else{MG.sub='cast';MG.pos=0;mgActionsForPlay()}}
        if(MG.phase==='play'&&MG.sub==='reel'&&MG.prog>=1){
@@ -2637,7 +2720,7 @@ function mgDraw(now){
    }else if(MG.sub==='reel'&&MG.phase==='play'){
      const bx=90,bw=300,by=282;
      R(g,bx-4,by-4,bw+8,26,'#3a2415');R(g,bx,by,bw,18,'#7a4a3a');
-     R(g,bx+bw*0.32,by,bw*0.46,18,'#5da33a');
+     R(g,bx+bw*0.28,by,bw*0.54,18,'#5da33a');
      R(g,bx+clamp(MG.tension,0,1)*bw-3,by-7,6,32,'#fff3cf');
      R(g,bx,by+24,bw*clamp(MG.prog,0,1),5,'#f2c14e');
      mgText(g,'按住收线，拉力保持在绿区！',W/2,262,15,'#ffe9b8');
@@ -2792,7 +2875,7 @@ window.__test={SPRITES,ANIMAL_SPRITES,TILES,BUILDINGS,EVENTS,ENDINGS,endingFor,c
  startMinigame,mg:()=>MG,mgPrimary,mgBegin,mgQuit,mgServe,talkTo,
  npcs:()=>npcs,animals:()=>animals,keepers,floaters:()=>floaters,
  music:()=>({on:musicOn,mode:musicMode,ctx:!!AC,running:!!schedTimer}),
- setFreeze:v=>{window.__freeze=v},getMode:()=>mode,ACTIONS,openPanel,interact,near:()=>({b:nearBuilding&&nearBuilding.id,t:nearTarget&&nearTarget.type}),
+ setFreeze:v=>{window.__freeze=v},getMode:()=>mode,ACTIONS,openPanel,interact,near:()=>({b:nearBuilding&&nearBuilding.id,t:nearTarget&&nearTarget.type,f:nearFish&&nearFish.id}),FISH_SPOTS,nearestFishSpot,
  setRain:on=>{const now=performance.now();if(on){rainStart=now-2000;rainUntil=now+120000}else{rainUntil=0;rainStart=0}},
  rainEnv:()=>rainEnv(),toggleBike,butterflies:()=>butterflies,BIKE_DOCKS,
  setTime:min=>{S.min=min;refreshHUD()},setEventAt:v=>{eventAt=v},cam:()=>[camX,camY],
